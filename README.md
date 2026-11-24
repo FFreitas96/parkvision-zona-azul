@@ -105,7 +105,7 @@ Mostra acerto, precisão e revocação da classe "ocupada" e a matriz de confus�
 | --- | --- | --- |
 | `modelo` | `yolov8n.pt` | troque por `yolov8s.pt` se a acurácia do n for insuficiente |
 | `tamanho_entrada` | 1280 | resolução em que o YOLO analisa o quadro; 640 é mais rápido, mas perdeu veículos distantes nos testes |
-| `confianca_minima` | 0,35 | detecções abaixo disso são descartadas |
+| `confianca_minima` | 0,20 | detecções abaixo disso são descartadas; 0,20 deu 91,8% de acerto no CNRPark-EXT contra 89,1% com 0,35 |
 | `classes_veiculo` | carro, moto, ônibus, caminhão | classes do COCO consideradas veículo (caminhonetes às vezes saem como caminhão) |
 | `taxa_processamento_fps` | 5 | quadros analisados por segundo de vídeo (0 = todos) |
 | `segundos_para_ocupar` | 60 | janela de tempo observada antes de a vaga ficar ocupada |
