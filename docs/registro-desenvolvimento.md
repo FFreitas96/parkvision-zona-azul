@@ -1,0 +1,41 @@
+# Registro do Desenvolvimento
+
+Problemas encontrados e soluções adotadas, com data (item 28 da documentação).
+
+## 24/11/2026: primeiros testes com vídeos públicos
+
+Vídeos usados, de licença livre (Mixkit License), guardados em `videos/` e fora do Git:
+
+| Arquivo | Origem | Conteúdo |
+| --- | --- | --- |
+| `mixkit_47958.mp4` | [mixkit.co, vídeo 47958](https://mixkit.co/free-stock-video/seemingly-endless-view-of-a-rental-car-park-47958/) | estacionamento lotado, vista elevada e oblíqua, câmera em movimento (drone) |
+| `mixkit_35890.mp4` | [mixkit.co, vídeo 35890](https://mixkit.co/free-stock-video/cars-and-people-passing-in-a-parking-lot-35890/) | câmera fixa, carros passando e um caminhão parado o tempo todo |
+
+### Problema 1: veículos pequenos na imagem não são detectados com a entrada de 640 pixels
+
+No estacionamento lotado (quadro 1280x720), o YOLOv8n detectou 6 veículos com `tamanho_entrada` 640 e 72 com 1280. Trocar de modelo não resolveu: o YOLOv8s achou 3 veículos em 640 e 38 em 1280. Na câmera fixa, o caminhão parado ao fundo só foi detectado em 1280.
+
+| Modelo | Entrada | Veículos detectados | Tempo por quadro (CPU) |
+| --- | --- | --- | --- |
+| YOLOv8n | 640 | 6 | 73 ms |
+| YOLOv8n | 1280 | 72 | 121 ms |
+| YOLOv8s | 640 | 3 | 92 ms |
+| YOLOv8s | 1280 | 38 | 323 ms |
+
+**Causa.** O modelo reduz o quadro para o tamanho de entrada. Em 640, um carro distante fica com poucos pixels.
+
+**Solução proposta.** Manter 640 como padrão e escolher o valor com o vídeo do trecho real. Se os carros mais distantes do trecho não forem detectados, usar 1280 (o pipeline completo rodou a 6,7 FPS sem janela, acima dos 5 FPS do RNF02, mas com pouca folga). Outras opções: aproximar ou elevar a câmera, ou recortar a imagem só na região das vagas.
+
+### Problema 2: com veículos muito juntos, o ponto de referência cai na vaga vizinha
+
+No estacionamento lotado, as caixas se sobrepõem, e o centro da base de uma caixa às vezes fica dentro da vaga da frente. É o risco "ângulo ruim e oclusão" do item 25.
+
+**Solução proposta.** Câmera o mais alta possível, para a vista ficar mais próxima de cima, e polígonos desenhados sobre a área do chão onde as rodas de trás ficam. Verificar no V1 com o trecho real.
+
+### Teste do filtro temporal (RF04): aprovado
+
+No vídeo de câmera fixa, com `tamanho_entrada` 1280, a vaga de teste na faixa por onde os carros só passam ficou livre o tempo todo, e a vaga sob o caminhão parado ficou ocupada desde o início (100% de ocupação). Parâmetros: 5 FPS e 15 quadros para ocupar.
+
+### Limitação dos vídeos públicos
+
+Os bancos de vídeo gratuitos têm quase só tomadas curtas (10 a 60 s), com drone em movimento ou closes. Nenhum dos vídeos encontrados mostra câmera fixa com carros estacionando e saindo de vagas por vários minutos, então o cronômetro e a validação continuam dependendo da filmagem da equipe. Pexels e Pixabay bloqueiam download automático; esses vídeos devem ser baixados pelo navegador.
