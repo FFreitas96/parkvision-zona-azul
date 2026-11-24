@@ -88,3 +88,22 @@ Vídeos: `VIRAT_S_050000_01_000207_000361` (rua, 154 s) e `VIRAT_S_050301_01_000
 **Conclusão.** Com 3 s de confirmação, a regra de porcentagem não melhora nada e marca um pouco mais de trânsito como ocupado. O que elimina os falsos positivos do trânsito é aumentar o tempo de confirmação. Com 60 s, porém, a regra de quadros consecutivos deixa de confirmar metade dos carros parados, porque uma falha de detecção em 300 quadros é quase certa. A regra de porcentagem só é necessária para tornar viável a confirmação longa.
 
 **Limitações.** As células de trânsito cobrem a imagem toda, e não só vagas demarcadas, então superestimam os falsos positivos de um trecho real. Os vídeos não têm chegadas nem saídas, então a liberação e o cronômetro não foram testados aqui.
+
+## 24/11/2026: vídeo com vista vertical (de cima) não funciona com o YOLO pré-treinado
+
+Vídeo: `carPark.mp4` do repositório [verjin-dev/Car_Parking_Space_Detection](https://github.com/verjin-dev/Car_Parking_Space_Detection) (licença MIT do repositório; o mesmo vídeo circula em tutoriais e sua origem não está documentada, então não deve ser exibido na apresentação), salvo como `videos/github_verjin_carPark.mp4`. Estacionamento filmado por drone na vertical, 1100x720, 28 s.
+
+| Modelo | Confiança mínima | Veículos detectados | Outras detecções |
+| --- | --- | --- | --- |
+| YOLOv8n | 0,35 | 0 | 1 pia |
+| YOLOv8n | 0,05 | 0 | micro-ondas, fornos, pias |
+| YOLOv8s | 0,35 | 0 | nenhuma |
+| YOLOv8s | 0,05 | 0 | tigelas, copos, garrafas |
+
+**Causa.** O YOLOv8 pré-treinado aprendeu com o conjunto COCO, de fotos tiradas na altura de uma pessoa. Visto de cima, o teto de um carro não se parece com nenhum carro que o modelo viu. Por isso os projetos do GitHub que usam esse vídeo classificam cada vaga pela contagem de pixels, e não com detecção de objetos.
+
+**Decisão para a filmagem.** A câmera deve ficar elevada, mas **oblíqua** (vendo a lateral ou a traseira dos carros), como nos vídeos do VIRAT que funcionaram, e nunca apontada na vertical. Isso confirma a orientação do item 12 ("visão oblíqua do trecho"). Uma vista de cima só funcionaria com treino próprio, que está no escopo negativo.
+
+### Outras fontes verificadas no GitHub
+
+A maioria dos repositórios de detecção de vagas não guarda vídeos (só código, com demonstrações no YouTube ou imagens no Google Drive). O tópico `parking-slot-detection` não trouxe nenhum vídeo. O dataset do Roboflow `yolo-ck9oq/parking-lot-monitoring-system` bloqueia acesso automático e precisa ser avaliado pelo navegador.
