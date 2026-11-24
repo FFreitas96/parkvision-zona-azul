@@ -107,3 +107,26 @@ Vídeo: `carPark.mp4` do repositório [verjin-dev/Car_Parking_Space_Detection](h
 ### Outras fontes verificadas no GitHub
 
 A maioria dos repositórios de detecção de vagas não guarda vídeos (só código, com demonstrações no YouTube ou imagens no Google Drive). O tópico `parking-slot-detection` não trouxe nenhum vídeo. O dataset do Roboflow `yolo-ck9oq/parking-lot-monitoring-system` bloqueia acesso automático e precisa ser avaliado pelo navegador.
+
+## 24/11/2026: acerto por vaga no CNRPark-EXT
+
+Dataset [CNRPark-EXT](http://cnrpark.it) (licença ODbL 1.0): 4.081 fotos de 9 câmeras oblíquas de um estacionamento em Pisa, com sol, céu nublado e chuva, e 144.965 vagas marcadas como livre ou ocupada. Script: `python -m software.metricas.cnrpark videos/cnrpark --tamanhos 640 1280`. Resumo completo em `data/cnrpark_resultado.csv`.
+
+As vagas do dataset são quadrados sobre o corpo do carro, e não polígonos no chão como os da nossa demarcação. Por isso foram medidos dois pontos de referência: a base da caixa (regra do sistema) e o centro da caixa (equivale a um polígono desenhado onde o carro aparece na imagem).
+
+| Entrada | Ponto | Acerto | Precisão (ocupada) | Revocação (ocupada) |
+| --- | --- | --- | --- | --- |
+| 640 | base | 67,7% | 98,3% | 41,7% |
+| 640 | centro | 87,6% | 99,6% | 77,8% |
+| 1280 | base | 69,9% | 98,5% | 45,7% |
+| 1280 | centro | **89,1%** | 99,5% | 80,4% |
+
+Entrada 1280 e ponto no centro, por clima: chuva 90,1%, nublado 92,5%, sol 86,0%. Por câmera: de 91,1% a 93,2% nas câmeras 4 a 9, e de 74,4% a 84,1% nas câmeras 1 a 3.
+
+**Conclusões.**
+
+1. **Quando o sistema diz "ocupada", quase sempre acerta (precisão de 99,5%).** Os erros são vagas ocupadas dadas como livres (revocação de 80%): carros que o YOLO não detectou.
+2. **A posição do polígono em relação ao ponto de referência pesa mais que a resolução.** Trocar a base pelo centro subiu o acerto em cerca de 20 pontos; trocar 640 por 1280 subiu cerca de 2 pontos. Na demarcação, o polígono deve cobrir a região da imagem onde fica a base do carro vista pela câmera, e não só as faixas pintadas no chão.
+3. **Sol foi o pior clima** (86,0%), provavelmente pelas sombras fortes. Chuva não piorou o resultado.
+4. **O ângulo de câmera muda tudo.** As câmeras 4 a 9, que veem fileiras de carros de cima e de lado, passaram da meta de 90%; as câmeras 1 a 3, com carros distantes ou muito próximos e cortados pela borda da imagem, ficaram abaixo.
+5. O resultado geral (89,1%) ficou logo abaixo da meta de 90% do RNF04, com fotos isoladas. Em vídeo, a janela de 60 s com 80% de presença suaviza falhas ocasionais, mas não recupera um carro que o YOLO nunca detecta.

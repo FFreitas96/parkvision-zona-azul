@@ -35,6 +35,7 @@ câmera ──> captura (OpenCV) ──> detecção (YOLOv8n) ──> regras de 
 | `software/metricas/registro.py` | CSV de eventos | RF08 |
 | `software/metricas/resumo.py` | ocupação e permanência média por vaga | RF09 |
 | `software/metricas/validacao.py` | planilha de contagem manual e métricas de acerto | RNF04 |
+| `software/metricas/cnrpark.py` | acerto por vaga no dataset público CNRPark-EXT, por câmera e por clima | RNF04 |
 | `software/executar.py` | programa principal | |
 
 ## Hardware
