@@ -99,7 +99,7 @@ Desenvolver um protótipo de software de monitoramento de vagas, capaz de detect
 | RF01 | O sistema deverá permitir ao usuário desenhar polígonos de vagas sobre um quadro da câmera, indicar se cada vaga é de carro ou de moto e salvar as coordenadas em JSON. |
 | RF02 | O sistema deverá aceitar como entrada um vídeo gravado, uma webcam ou a câmera de um celular. |
 | RF03 | O sistema deverá detectar carros e motos nos quadros processados usando o YOLOv8. |
-| RF04 | O sistema deverá classificar uma vaga como ocupada quando um veículo detectado tiver o ponto de referência (base da caixa) dentro do polígono por um número mínimo de quadros consecutivos. |
+| RF04 | O sistema deverá classificar uma vaga como ocupada quando um veículo detectado tiver o ponto de referência (base da caixa) dentro do polígono em uma fração mínima dos quadros processados durante um tempo mínimo, ambos configuráveis (padrão: 80% dos quadros em 60 segundos). |
 | RF05 | O sistema deverá desenhar sobre cada vaga um contorno verde (livre), vermelho (ocupada) ou amarelo (ocupada há mais de 2 horas). |
 | RF06 | O sistema deverá exibir no topo da tela o totalizador de vagas, por exemplo "Vagas livres: 8 / 15", separado entre carros e motos. |
 | RF07 | O sistema deverá medir o tempo de permanência de cada vaga ocupada e zerá-lo quando a vaga permanecer livre por um tempo mínimo configurável. |
@@ -213,7 +213,7 @@ O protótipo não usa microcontrolador nem protocolos de barramento como I2C, SP
 | HD externo ou pendrive | guardar cerca de 20 GB de vídeo (estimativa para 1080p) | 1 | R$ 0,00 (já existente) |
 | Software (Python, OpenCV, Ultralytics, Streamlit ou Tkinter, Git) | todo o processamento | n/a | R$ 0,00 |
 
-- **Celular como câmera.** O YOLOv8n redimensiona a entrada para 640 pixels, então uma câmera Full HD é suficiente. O celular já está disponível e permite gravar o vídeo ou transmiti-lo, e a equipe pode escolher o ângulo mais elevado possível.
+- **Celular como câmera.** O YOLOv8n redimensiona a entrada para o tamanho configurado (1280 pixels, escolhido nos testes com o VIRAT; 640 perdeu veículos distantes), então uma câmera Full HD é suficiente. O celular já está disponível e permite gravar o vídeo ou transmiti-lo, e a equipe pode escolher o ângulo mais elevado possível.
 - **Notebook sem GPU.** O YOLOv8n leva 80,4 ms por imagem em CPU com ONNX, segundo a documentação do fabricante, o que equivale a cerca de 12 quadros por segundo e atende o RNF02. O desempenho real depende do processador do notebook e será medido no V0.
 - **YOLOv8n em vez de modelos maiores.** O modelo n tem 3,2 milhões de parâmetros e 37,3 de mAP no COCO. O modelo s (11,2 milhões de parâmetros, 44,9 de mAP, 128,4 ms em CPU, cerca de 7,8 quadros por segundo) fica como alternativa caso a acurácia do n seja insuficiente, ainda acima de 5 quadros por segundo.
 - **OpenCV.** Cobre captura, desenho dos polígonos com o mouse, teste de ponto dentro do polígono e exibição, sem dependências extras.
@@ -256,7 +256,7 @@ Os dados do celular escolhido (fabricante, modelo, resolução, taxa de quadros,
 2. O OpenCV lê os quadros na taxa configurada.
 3. O YOLOv8n detecta carros e motos e devolve caixas com o grau de confiança.
 4. Para cada caixa, o sistema calcula o ponto de referência (centro da base) e testa se ele está dentro de algum polígono de vaga.
-5. O filtro temporal só muda o estado de uma vaga depois de vários quadros consecutivos iguais, o que descarta veículos apenas passando.
+5. O filtro temporal só marca uma vaga como ocupada quando há veículo na maior parte dos quadros de uma janela de tempo (padrão: 80% em 60 segundos), o que descarta veículos passando ou parados no trânsito e tolera falhas curtas de detecção.
 6. Quando a vaga fica ocupada, o cronômetro começa. Quando ela fica livre por tempo suficiente, o cronômetro zera.
 7. O painel mostra as cores, o contador de vagas livres e o alerta de mais de 2 horas.
 8. Cada mudança de estado é gravada no CSV e, ao fim da sessão, o sistema gera o resumo e as métricas contra a contagem manual.
@@ -350,7 +350,7 @@ O desenvolvimento é incremental e mantém as três fases do ParkVision original
 | Ângulo ruim da câmera e oclusão entre veículos | Alta | Alta | Câmera elevada, uso do ponto na base da caixa, ajuste dos polígonos e teste do ângulo no V0. |
 | Falta de autorização para filmar do estabelecimento | Média | Alta | Pedir com antecedência a mais de um local e manter o PKLot como contingência. |
 | Furto ou dano ao equipamento no Centro | Média | Alta | Filmar de dentro do estabelecimento e nunca deixar equipamento exposto na calçada. |
-| Veículos em trânsito ou paradas rápidas geram falsos positivos | Alta | Média | Filtro temporal com vários quadros consecutivos. |
+| Veículos em trânsito ou paradas rápidas geram falsos positivos | Alta | Média | Filtro temporal com fração mínima de quadros em uma janela de 60 segundos. |
 | YOLOv8n erra em motos ou veículos parcialmente visíveis | Média | Média | Ajustar o limiar de confiança e testar o YOLOv8s. Treino próprio só como extensão. |
 | Luz ruim, sombras ou chuva | Média | Média | Sessões em horário comercial com luz natural e reagendamento em dia de chuva. |
 | Superaquecimento ou fim da bateria do celular | Média | Média | Tomada ou power bank, celular na sombra e sessões de no máximo 2h30. |

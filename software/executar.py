@@ -44,7 +44,8 @@ def main():
 
     monitor = MonitorVagas(
         carregar_vagas(args.vagas, largura, altura),
-        quadros_para_ocupar=p["quadros_para_ocupar"],
+        segundos_para_ocupar=p["segundos_para_ocupar"],
+        presenca_minima=p["presenca_minima"],
         segundos_para_liberar=p["segundos_para_liberar"],
         limite_s=p["limite_permanencia_min"] * 60,
     )

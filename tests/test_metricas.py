@@ -14,7 +14,7 @@ def sessao_simulada(tmp_path):
     V02 ocupada de 0 s até o fim; V03 sempre livre."""
     vagas = [Vaga(f"V0{i}", "carro" if i < 3 else "moto", [(100 * i, 0), (100 * i + 90, 0), (100 * i + 90, 90)])
              for i in (1, 2, 3)]
-    monitor = MonitorVagas(vagas, quadros_para_ocupar=1, segundos_para_liberar=1, limite_s=7200)
+    monitor = MonitorVagas(vagas, segundos_para_ocupar=0, presenca_minima=1.0, segundos_para_liberar=1, limite_s=7200)
     caminho = tmp_path / "eventos_teste.csv"
     registro = RegistroCSV(caminho, datetime(2026, 11, 3, 9, 0, 0))
     registro.inicio_sessao(monitor)

@@ -103,15 +103,17 @@ Mostra acerto, precisão e revocação da classe "ocupada" e a matriz de confus�
 | Parâmetro | Padrão | Significado |
 | --- | --- | --- |
 | `modelo` | `yolov8n.pt` | troque por `yolov8s.pt` se a acurácia do n for insuficiente |
+| `tamanho_entrada` | 1280 | resolução em que o YOLO analisa o quadro; 640 é mais rápido, mas perdeu veículos distantes nos testes |
 | `confianca_minima` | 0,35 | detecções abaixo disso são descartadas |
 | `classes_veiculo` | carro, moto, ônibus, caminhão | classes do COCO consideradas veículo (caminhonetes às vezes saem como caminhão) |
 | `taxa_processamento_fps` | 5 | quadros analisados por segundo de vídeo (0 = todos) |
-| `quadros_para_ocupar` | 15 | quadros consecutivos com veículo para a vaga ficar ocupada (3 s a 5 FPS) |
+| `segundos_para_ocupar` | 60 | janela de tempo observada antes de a vaga ficar ocupada |
+| `presenca_minima` | 0,8 | fração mínima dos quadros da janela com veículo na vaga |
 | `segundos_para_liberar` | 30 | tempo vazia para a vaga ficar livre e o cronômetro zerar |
 | `limite_permanencia_min` | 120 | limite da Zona Azul; reduza para 2 no teste do RF05 |
 | `largura_exibicao` | 1280 | largura máxima da janela do painel |
 
-Os valores de filtro são pontos de partida e devem ser calibrados no V1 com o vídeo do trecho real.
+A vaga fica ocupada quando há veículo em pelo menos `presenca_minima` dos quadros dos últimos `segundos_para_ocupar` segundos. A janela longa descarta carros parados no trânsito ou no semáforo, e a fração tolera as falhas curtas de detecção de um carro estacionado (ver `docs/registro-desenvolvimento.md`). Por isso o painel só fica vermelho cerca de 1 minuto depois da chegada, mas a permanência gravada conta desde a chegada. Os valores são pontos de partida e devem ser calibrados com o vídeo do trecho real.
 
 ## Formato do CSV de eventos
 
@@ -124,6 +126,7 @@ Limitação: um veículo que já estava parado quando a sessão começou tem a p
 | Etapa | Situação |
 | --- | --- |
 | Software V1 (RF01 a RF09) | implementado, com testes automatizados para RF01 e RF04 a RF09 |
+| Testes com vídeos públicos | Mixkit e VIRAT (cenas 0500 e 0503); resultados em `docs/registro-desenvolvimento.md` |
 | Validação | ferramenta pronta; falta coletar as sessões A a D e fazer a contagem manual |
-| Desempenho (RNF02) | YOLOv8n a 22 FPS em CPU em notebook de desenvolvimento (45 ms por quadro, imagem de teste); medir no notebook da equipe |
+| Desempenho (RNF02) | YOLOv8n com entrada 1280, sem janela: cerca de 6 a 7 FPS em CPU com vídeo 1080p no notebook de desenvolvimento; medir no notebook da equipe |
 | Pendências | desfoque de placas e rostos nos vídeos da apresentação (RNF06), testes com o vídeo real do trecho |
