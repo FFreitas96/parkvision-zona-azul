@@ -74,7 +74,7 @@ Em 1280, barreiras de obra da cena 0500 foram detectadas como veículos. Como s�
 
 Nas duas cenas, gravadas em 1920x1080, a entrada de 1280 detectou bem mais carros parados que a de 640. O padrão de 640 só é suficiente com a câmera próxima do trecho.
 
-## 25/11/2026: comparação de regras de ocupação nos vídeos longos do VIRAT
+## 24/11/2026: comparação de regras de ocupação nos vídeos longos do VIRAT
 
 Vídeos: `VIRAT_S_050000_01_000207_000361` (rua, 154 s) e `VIRAT_S_050301_01_000083_000320` (estacionamento, 236 s), YOLOv8n com entrada 1280, 5 quadros por segundo. Nenhum carro chega ou sai das vagas nesses trechos; o movimento é do trânsito. A imagem foi dividida em células de 60 px: células com ponto de referência em pelo menos 70% dos quadros contam como carro parado, e células com 2% a 30% contam como trânsito. A detecção média nas células paradas foi de 95%.
 
