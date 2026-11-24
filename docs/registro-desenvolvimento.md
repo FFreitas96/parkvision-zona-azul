@@ -147,3 +147,24 @@ O YOLO rodou uma vez com confiança 0,10 e as caixas foram filtradas por limiare
 **Conclusão.** Baixar o limiar recupera carros perdidos sem quase nenhum falso positivo: a precisão ficou em 99,4% a 99,5% em todos os limiares, porque só contam detecções com o ponto dentro de uma vaga. Com 0,20, as câmeras 4 a 9 ficaram entre 94,2% e 95,4%.
 
 **Ressalva.** O CNRPark-EXT é um estacionamento fechado, com quase nada além de carros dentro das vagas. Numa rua da Zona Azul há pedestres, motos em trânsito, lixeiras e barreiras de obra (que o YOLO já confundiu com veículos na cena 0500 do VIRAT). Com limiar baixo, esses objetos podem virar falsos positivos dentro das vagas; a janela de 60 s descarta os passageiros, mas não os parados. O limiar deve ser confirmado com a filmagem da equipe.
+
+## 24/11/2026: primeiro uso da ferramenta de demarcação
+
+**Problema 5: cliques não marcavam pontos.** O título da janela tinha acentos ("demarcação"). No Windows, o OpenCV associava o mouse e a imagem a janelas diferentes. **Solução:** título sem acentos (commit `ad17c9b`). Depois disso, a demarcação funcionou.
+
+**Teste com 6 vagas demarcadas pelo usuário** na cena 0500 do VIRAT (rua), quadro aos 70 s, entrada 1280, confiança 0,20:
+
+| Vaga | Tipo | Real | Sistema | Motivo |
+| --- | --- | --- | --- | --- |
+| V01 | carro | ocupada | ocupada | ponto da base do carro dentro do polígono |
+| V02 | carro | ocupada | **livre** | o polígono cobre o corpo da pickup; o ponto da base ficou logo abaixo da borda |
+| V03 | moto | ocupada | ocupada | quem ocupou foi o ponto da **van** à frente, e não a moto (encoberta pela van) |
+| V04 | carro | ocupada | ocupada | ponto da base dentro do polígono |
+| V05 | carro | ocupada | **livre** | mesmo caso da V02 |
+| V06 | moto | livre | livre | faixa vazia |
+
+**Problema 6: objetos de obra detectados como caminhão com confiança baixa.** Com o limiar de 0,20, dois cones (confiança 0,21 e 0,25) e uma barreira (0,30) foram detectados como "caminhão". Estavam fora das vagas e não afetaram o resultado, mas é o risco previsto na escolha do limiar: um cone dentro de uma vaga da Zona Azul a marcaria como ocupada.
+
+**Lições para a demarcação do trecho real.**
+1. Desenhar o polígono **mais abaixo**, cobrindo a ponta do veículo mais próxima da borda inferior da imagem, onde o sistema coloca o ponto de referência. O painel mostra esses pontos em branco: o jeito prático é rodar o painel, ver onde os pontos caem e ajustar.
+2. Em vagas de moto atrás de carros, a moto pode ficar encoberta, e a vaga ser ocupada pelo ponto do carro vizinho.
