@@ -39,3 +39,37 @@ No vídeo de câmera fixa, com `tamanho_entrada` 1280, a vaga de teste na faixa 
 ### Limitação dos vídeos públicos
 
 Os bancos de vídeo gratuitos têm quase só tomadas curtas (10 a 60 s), com drone em movimento ou closes. Nenhum dos vídeos encontrados mostra câmera fixa com carros estacionando e saindo de vagas por vários minutos, então o cronômetro e a validação continuam dependendo da filmagem da equipe. Pexels e Pixabay bloqueiam download automático; esses vídeos devem ser baixados pelo navegador.
+
+## 24/11/2026: testes com o VIRAT Video Dataset (Release 2.0, Kitware)
+
+Termo de uso aceito pela equipe em data.kitware.com. Os vídeos não podem ser redistribuídos e ficam fora do Git. Cenas escolhidas pelas miniaturas do menor clipe de cada uma das 11 cenas:
+
+| Cena | Conteúdo | Uso |
+| --- | --- | --- |
+| 0500 | rua com carros estacionados em paralelo no meio-fio, câmera alta e distante, 1920x1080 | mais parecida com a Zona Azul |
+| 0503 | estacionamento com vagas pintadas, poucos carros, câmera mais próxima, 1920x1080 | vagas mudando de estado |
+
+### Problema 3: detecção de carro parado falha em alguns quadros
+
+Com polígonos desenhados sob cada veículo do primeiro quadro, medimos em quantos quadros (5 por segundo) cada carro parado foi detectado:
+
+| Clipe | Entrada | Carros parados detectados em pelo menos 90% dos quadros | Maior sequência de falhas |
+| --- | --- | --- | --- |
+| 0500 (28 s) | 640 | 1 | 4 quadros |
+| 0500 (28 s) | 1280 | 7 | 5 quadros (1 s) |
+| 0503 (36 s) | 640 | 3 | 1 quadro |
+| 0503 (36 s) | 1280 | 5 | 5 quadros (1 s) |
+
+**Consequência.** O RF04 exige quadros consecutivos. Um carro detectado em 92% dos quadros tem cerca de 29% de chance (0,92 elevado a 15) de completar 15 quadros seguidos em cada janela, então a confirmação demora e o início da permanência é datado no começo da última sequência sem falha. Com 80% de detecção, a chance cai para cerca de 4% por janela.
+
+**Solução proposta (a decidir).** Trocar "N quadros consecutivos" por "pelo menos X% dos últimos N quadros", o que exige ajustar o texto do RF04.
+
+### Problema 4: falsos positivos fora das vagas e veículos parados no trânsito
+
+Em 1280, barreiras de obra da cena 0500 foram detectadas como veículos. Como só contam pontos dentro dos polígonos, isso só afeta vagas que tenham esse tipo de objeto em cima. Na mesma cena, carros param no semáforo ao lado das vagas: se o polígono invadir a faixa de rolamento, um carro parado no sinal por mais de 3 s ocupa a vaga.
+
+**Solução proposta.** Polígonos justos na faixa de estacionamento e um tempo de confirmação maior (por exemplo, 60 s). Como o evento é datado no início da sequência, confirmar mais devagar não altera a permanência gravada, só o atraso no painel.
+
+### Conclusão sobre a resolução
+
+Nas duas cenas, gravadas em 1920x1080, a entrada de 1280 detectou bem mais carros parados que a de 640. O padrão de 640 só é suficiente com a câmera próxima do trecho.
