@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Modelos baixados pelo Ultralytics
+*.pt
+*.onnx
+
+# Vídeos: não vão para o Git, por tamanho e por privacidade (RNF06)
+*.mp4
+*.avi
+*.mov
+*.mkv
+videos/

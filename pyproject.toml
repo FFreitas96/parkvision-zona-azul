@@ -1,0 +1,9 @@
+[project]
+name = "parkvision-zona-azul"
+version = "0.1.0"
+description = "Monitoramento de vagas da Zona Azul do Centro de Campina Grande-PB por visão computacional"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

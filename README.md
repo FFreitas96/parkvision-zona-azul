@@ -1,0 +1,129 @@
+# ParkVision Zona Azul (ParkVision ZA)
+
+Monitoramento de vagas do estacionamento rotativo do Centro de Campina Grande-PB por visão computacional.
+
+| | |
+| --- | --- |
+| Integrantes | [preencher] |
+| Curso | Bacharelado em Engenharia de Computação, IFPB, campus Campina Grande |
+| Disciplina | Técnicas de Prototipagem |
+
+## Descrição
+
+O ParkVision ZA transforma uma câmera comum, apontada para um trecho de rua com Zona Azul, em um sensor de ocupação. O operador marca uma vez o contorno de cada vaga; o YOLOv8n detecta carros e motos e o sistema decide, vaga por vaga, se ela está livre ou ocupada, cronometra a permanência e alerta quando passa do limite de 2 horas. Os eventos vão para CSV, de onde saem a taxa de ocupação, a permanência média e a validação contra a contagem manual.
+
+## Problema
+
+Falta visibilidade da ocupação da Zona Azul em tempo real: o motorista só descobre que a vaga está ocupada ao chegar, e o gestor não tem dados objetivos de ocupação, rotatividade e permanência acima do limite. Detalhes, dados de Campina Grande e requisitos em [`docs/requisitos/`](docs/requisitos/).
+
+## Arquitetura
+
+```text
+câmera ──> captura (OpenCV) ──> detecção (YOLOv8n) ──> regras de vaga ──> painel do operador
+                                                        (polígonos,        (janela OpenCV)
+                                                         filtro temporal, ──> CSV de eventos ──> resumo e validação
+                                                         cronômetro)
+```
+
+| Módulo | Função | Requisitos |
+| --- | --- | --- |
+| `software/demarcacao/` | ferramenta de demarcação e leitura/gravação de `config/vagas.json` | RF01 |
+| `software/deteccao/fonte.py` | entrada de vídeo, webcam ou celular | RF02 |
+| `software/deteccao/detector.py` | YOLOv8n, ponto de referência no centro da base da caixa | RF03 |
+| `software/deteccao/estado.py` | filtro temporal, cronômetro e limite de permanência | RF04, RF07 |
+| `software/painel/` | cores das vagas, contador de vagas livres e alertas | RF05, RF06 |
+| `software/metricas/registro.py` | CSV de eventos | RF08 |
+| `software/metricas/resumo.py` | ocupação e permanência média por vaga | RF09 |
+| `software/metricas/validacao.py` | planilha de contagem manual e métricas de acerto | RNF04 |
+| `software/executar.py` | programa principal | |
+
+## Hardware
+
+Celular Android (câmera Full HD) ou webcam, notebook sem placa de vídeo dedicada e suporte ou tripé. Não há microcontrolador: a solução é de software sobre vídeo.
+
+## Software
+
+Python 3.10 ou superior, OpenCV, Ultralytics YOLOv8n, pandas e pytest. Custo de software: R$ 0,00. O YOLOv8 tem licença AGPL-3.0, o que exige publicar o código se o sistema for distribuído.
+
+## Instalação
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate          # Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Na primeira execução, o Ultralytics baixa o modelo `yolov8n.pt` (6 MB) para a pasta do projeto.
+
+> Se o projeto estiver numa pasta do OneDrive, crie o ambiente virtual fora dela (ex.: `python -m venv C:\Users\<voce>\.venvs\parkvision-za`) para o OneDrive não sincronizar o PyTorch.
+
+## Como usar
+
+Todos os comandos são executados na raiz do repositório.
+
+**1. Demarcar as vagas** sobre um quadro do vídeo (ou da câmera, com `--fonte 0`):
+
+```powershell
+python -m software.demarcacao.demarcar --fonte videos\sessao_A.mp4 --segundo 30
+```
+
+Clique nos cantos de cada vaga, feche com Enter ou botão direito, use `t` para alternar entre carro e moto, `z` para desfazer e `s` para salvar em `config/vagas.json`. Se a resolução do vídeo mudar depois, os polígonos são reescalados automaticamente.
+
+**2. Monitorar:**
+
+```powershell
+# vídeo gravado, datando os eventos pela hora real da gravação
+python -m software.executar --fonte videos\sessao_A.mp4 --inicio "2026-11-03 09:00:00"
+
+# webcam ou celular (app IP Webcam, por exemplo)
+python -m software.executar --fonte 0
+python -m software.executar --fonte http://192.168.0.10:8080/video
+
+# processar sem janela, mais rápido, para os vídeos longos das sessões
+python -m software.executar --fonte videos\sessao_A.mp4 --inicio "2026-11-03 09:00:00" --sem-janela
+```
+
+No painel, `p` pausa e `q` encerra. Ao fim, o sistema grava `data/eventos_<data>.csv` e `data/resumo_<data>.csv` e mostra o resumo e a média de FPS. O resumo também pode ser refeito a qualquer momento com `python -m software.metricas.resumo data\eventos_<data>.csv`.
+
+**3. Validar contra a contagem manual:**
+
+```powershell
+# gera a planilha com um instante a cada 5 minutos por vaga
+python -m software.metricas.validacao modelo data\eventos_<data>.csv
+# preencha a coluna status com livre ou ocupada, assistindo ao vídeo em tempo_video
+python -m software.metricas.validacao comparar data\eventos_<data>.csv data\contagem_manual_<data>.csv
+```
+
+Mostra acerto, precisão e revocação da classe "ocupada" e a matriz de confusão, e salva a comparação linha a linha.
+
+**Testes automatizados:** `python -m pytest`
+
+## Parâmetros (`config/parametros.json`)
+
+| Parâmetro | Padrão | Significado |
+| --- | --- | --- |
+| `modelo` | `yolov8n.pt` | troque por `yolov8s.pt` se a acurácia do n for insuficiente |
+| `confianca_minima` | 0,35 | detecções abaixo disso são descartadas |
+| `classes_veiculo` | carro, moto, ônibus, caminhão | classes do COCO consideradas veículo (caminhonetes às vezes saem como caminhão) |
+| `taxa_processamento_fps` | 5 | quadros analisados por segundo de vídeo (0 = todos) |
+| `quadros_para_ocupar` | 15 | quadros consecutivos com veículo para a vaga ficar ocupada (3 s a 5 FPS) |
+| `segundos_para_liberar` | 30 | tempo vazia para a vaga ficar livre e o cronômetro zerar |
+| `limite_permanencia_min` | 120 | limite da Zona Azul; reduza para 2 no teste do RF05 |
+| `largura_exibicao` | 1280 | largura máxima da janela do painel |
+
+Os valores de filtro são pontos de partida e devem ser calibrados no V1 com o vídeo do trecho real.
+
+## Formato do CSV de eventos
+
+`data_hora, t_video_s, evento, vaga, tipo, status, permanencia_s`, onde `evento` é `inicio_sessao`, `mudanca` ou `fim_sessao` e `status` é `livre`, `ocupada` ou `excedida` (acima do limite). Os eventos são datados no momento efetivo da mudança, e não no momento em que o filtro temporal a confirmou, para que a permanência gravada seja a real. O atraso de exibição no painel é o que o RNF03 mede.
+
+Limitação: um veículo que já estava parado quando a sessão começou tem a permanência contada a partir do início da sessão.
+
+## Situação atual
+
+| Etapa | Situação |
+| --- | --- |
+| Software V1 (RF01 a RF09) | implementado, com testes automatizados para RF01 e RF04 a RF09 |
+| Validação | ferramenta pronta; falta coletar as sessões A a D e fazer a contagem manual |
+| Desempenho (RNF02) | YOLOv8n a 22 FPS em CPU em notebook de desenvolvimento (45 ms por quadro, imagem de teste); medir no notebook da equipe |
+| Pendências | desfoque de placas e rostos nos vídeos da apresentação (RNF06), testes com o vídeo real do trecho |
