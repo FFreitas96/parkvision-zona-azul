@@ -130,3 +130,20 @@ Entrada 1280 e ponto no centro, por clima: chuva 90,1%, nublado 92,5%, sol 86,0%
 3. **Sol foi o pior clima** (86,0%), provavelmente pelas sombras fortes. Chuva não piorou o resultado.
 4. **O ângulo de câmera muda tudo.** As câmeras 4 a 9, que veem fileiras de carros de cima e de lado, passaram da meta de 90%; as câmeras 1 a 3, com carros distantes ou muito próximos e cortados pela borda da imagem, ficaram abaixo.
 5. O resultado geral (89,1%) ficou logo abaixo da meta de 90% do RNF04, com fotos isoladas. Em vídeo, a janela de 60 s com 80% de presença suaviza falhas ocasionais, mas não recupera um carro que o YOLO nunca detecta.
+
+### Limiar de confiança (CNRPark-EXT, entrada 1280, ponto no centro)
+
+O YOLO rodou uma vez com confiança 0,10 e as caixas foram filtradas por limiares maiores (`--confiancas 0.1 0.15 0.2 0.25 0.3 0.35`, resumo em `data/cnrpark_confianca.csv`). O limiar de 0,35 reproduziu o teste anterior (89,1%).
+
+| Confiança mínima | Acerto | Precisão (ocupada) | Revocação (ocupada) | Sol | Nublado | Chuva |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0,35 (atual) | 89,1% | 99,5% | 80,4% | 86,0% | 92,5% | 90,1% |
+| 0,30 | 90,0% | 99,5% | 82,1% | 87,2% | 93,2% | 90,9% |
+| 0,25 | 90,9% | 99,5% | 83,8% | 88,3% | 93,9% | 91,7% |
+| 0,20 | 91,8% | 99,5% | 85,4% | 89,5% | 94,5% | 92,4% |
+| 0,15 | 92,6% | 99,5% | 87,0% | 90,5% | 95,0% | 93,3% |
+| 0,10 | 93,5% | 99,4% | 88,7% | 91,8% | 95,5% | 94,1% |
+
+**Conclusão.** Baixar o limiar recupera carros perdidos sem quase nenhum falso positivo: a precisão ficou em 99,4% a 99,5% em todos os limiares, porque só contam detecções com o ponto dentro de uma vaga. Com 0,20, as câmeras 4 a 9 ficaram entre 94,2% e 95,4%.
+
+**Ressalva.** O CNRPark-EXT é um estacionamento fechado, com quase nada além de carros dentro das vagas. Numa rua da Zona Azul há pedestres, motos em trânsito, lixeiras e barreiras de obra (que o YOLO já confundiu com veículos na cena 0500 do VIRAT). Com limiar baixo, esses objetos podem virar falsos positivos dentro das vagas; a janela de 60 s descarta os passageiros, mas não os parados. O limiar deve ser confirmado com a filmagem da equipe.

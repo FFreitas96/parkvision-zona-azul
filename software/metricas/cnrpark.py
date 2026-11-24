@@ -9,7 +9,7 @@ chão como os da nossa demarcação. Por isso são medidos dois pontos de
 referência: a base da caixa (regra do sistema) e o centro da caixa.
 
 Dataset (licença ODbL 1.0): http://cnrpark.it
-Uso: python -m software.metricas.cnrpark videos/cnrpark --tamanhos 640 1280
+Uso: python -m software.metricas.cnrpark videos/cnrpark --tamanhos 640 1280 --confiancas 0.35 0.2
 """
 
 import argparse
@@ -50,14 +50,15 @@ def carregar_vagas(pasta: Path, camera: int) -> list[Vaga]:
     return vagas
 
 
-def detectar_fotos(pasta: Path, fotos: pd.DataFrame, tamanho: int, parametros: dict) -> dict:
-    """Caixas detectadas por foto, guardadas em cache para não repetir o YOLO."""
-    cache = pasta / f"deteccoes_{tamanho}.json"
+def detectar_fotos(pasta: Path, fotos: pd.DataFrame, tamanho: int, parametros: dict, confianca_base: float) -> dict:
+    """Caixas detectadas por foto com a menor confiança pedida, guardadas em cache
+    com a confiança de cada uma, para testar limiares maiores sem repetir o YOLO."""
+    cache = pasta / f"deteccoes_{tamanho}_conf{round(confianca_base * 100):02d}.json"
     if cache.exists():
         return json.loads(cache.read_text())
     from software.deteccao.detector import Detector
 
-    detector = Detector(parametros["modelo"], parametros["confianca_minima"], parametros["classes_veiculo"], tamanho)
+    detector = Detector(parametros["modelo"], confianca_base, parametros["classes_veiculo"], tamanho)
     caixas = {}
     for i, f in enumerate(fotos.itertuples(), 1):
         chave = f"{f.camera}/{f.foto}"
@@ -65,20 +66,20 @@ def detectar_fotos(pasta: Path, fotos: pd.DataFrame, tamanho: int, parametros: d
                              f"camera{f.camera}" / f"{f.foto}.jpg"))
         if img is None:
             continue
-        caixas[chave] = [[d.x1, d.y1, d.x2, d.y2] for d in detector.detectar(img)]
+        caixas[chave] = [[d.x1, d.y1, d.x2, d.y2, d.confianca] for d in detector.detectar(img)]
         if i % 250 == 0:
             print(f"  entrada {tamanho}: {i}/{len(fotos)} fotos")
     cache.write_text(json.dumps(caixas))
     return caixas
 
 
-def comparar(marcacoes: pd.DataFrame, vagas_camera: dict, caixas: dict, ponto) -> pd.DataFrame:
+def comparar(marcacoes: pd.DataFrame, vagas_camera: dict, caixas: dict, ponto, confianca: float) -> pd.DataFrame:
     previstos = {}
     for chave, lista in caixas.items():
         camera = int(chave.split("/")[0])
         monitor = MonitorVagas(vagas_camera[camera], segundos_para_ocupar=0, presenca_minima=1.0,
                                segundos_para_liberar=0, limite_s=float("inf"))
-        monitor.atualizar([ponto(c) for c in lista], t=0)
+        monitor.atualizar([ponto(c) for c in lista if c[4] >= confianca], t=0)
         for e in monitor.estados:
             previstos[(chave, int(e.vaga.id))] = "livre" if e.status == LIVRE else "ocupada"
     chaves = marcacoes["camera"].astype(str) + "/" + marcacoes["foto"]
@@ -103,11 +104,13 @@ def main():
     parser = argparse.ArgumentParser(description="Mede o acerto por vaga no CNRPark-EXT.")
     parser.add_argument("pasta", type=Path, help="pasta com CNRPark+EXT.csv, camera*.csv e FULL_IMAGE_1000x750")
     parser.add_argument("--tamanhos", type=int, nargs="+", default=[1280])
+    parser.add_argument("--confiancas", type=float, nargs="+", help="padrão: confianca_minima dos parâmetros")
     parser.add_argument("--parametros", type=Path, default=Path("config/parametros.json"))
     parser.add_argument("--saida", type=Path, default=Path("data/cnrpark_resultado.csv"))
     args = parser.parse_args()
 
     parametros = json.loads(args.parametros.read_text(encoding="utf-8"))
+    confiancas = args.confiancas or [parametros["confianca_minima"]]
     marcacoes = carregar_marcacoes(args.pasta)
     fotos = marcacoes[["camera", "foto", "weather"]].drop_duplicates()
     vagas_camera = {c: carregar_vagas(args.pasta, c) for c in range(1, 10)}
@@ -115,16 +118,17 @@ def main():
 
     resumo = []
     for tamanho in args.tamanhos:
-        caixas = detectar_fotos(args.pasta, fotos, tamanho, parametros)
-        for nome_ponto, ponto in PONTOS.items():
-            juntos = comparar(marcacoes, vagas_camera, caixas, ponto)
-            juntos["clima"] = juntos["weather"].map(CLIMAS)
-            print(f"\n=== entrada {tamanho}, ponto de referência: {nome_ponto}")
-            for coluna in (None, "clima", "camera"):
-                t = tabela(juntos, coluna)
-                print(t.to_string(index=False))
-                resumo.append(t.rename(columns={coluna or "grupo": "grupo"}).assign(
-                    tamanho_entrada=tamanho, ponto=nome_ponto, por=coluna or "todas"))
+        caixas = detectar_fotos(args.pasta, fotos, tamanho, parametros, min(confiancas))
+        for confianca in confiancas:
+            for nome_ponto, ponto in PONTOS.items():
+                juntos = comparar(marcacoes, vagas_camera, caixas, ponto, confianca)
+                juntos["clima"] = juntos["weather"].map(CLIMAS)
+                print(f"\n=== entrada {tamanho}, confiança {confianca}, ponto de referência: {nome_ponto}")
+                for coluna in (None, "clima", "camera"):
+                    t = tabela(juntos, coluna)
+                    print(t.to_string(index=False))
+                    resumo.append(t.rename(columns={coluna or "grupo": "grupo"}).assign(
+                        tamanho_entrada=tamanho, confianca=confianca, ponto=nome_ponto, por=coluna or "todas"))
     args.saida.parent.mkdir(parents=True, exist_ok=True)
     pd.concat(resumo).to_csv(args.saida, index=False)
     print(f"\nResumo salvo em {args.saida}")
