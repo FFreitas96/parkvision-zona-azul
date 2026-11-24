@@ -73,3 +73,18 @@ Em 1280, barreiras de obra da cena 0500 foram detectadas como veículos. Como s�
 ### Conclusão sobre a resolução
 
 Nas duas cenas, gravadas em 1920x1080, a entrada de 1280 detectou bem mais carros parados que a de 640. O padrão de 640 só é suficiente com a câmera próxima do trecho.
+
+## 25/11/2026: comparação de regras de ocupação nos vídeos longos do VIRAT
+
+Vídeos: `VIRAT_S_050000_01_000207_000361` (rua, 154 s) e `VIRAT_S_050301_01_000083_000320` (estacionamento, 236 s), YOLOv8n com entrada 1280, 5 quadros por segundo. Nenhum carro chega ou sai das vagas nesses trechos; o movimento é do trânsito. A imagem foi dividida em células de 60 px: células com ponto de referência em pelo menos 70% dos quadros contam como carro parado, e células com 2% a 30% contam como trânsito. A detecção média nas células paradas foi de 95%.
+
+| Regra | Rua: parados confirmados (atraso) | Rua: trânsito marcado como ocupado | Estacionamento: parados confirmados (atraso) | Estacionamento: trânsito marcado como ocupado |
+| --- | --- | --- | --- | --- |
+| 15 consecutivos (3 s, atual) | 8/8 (2,8 s) | 1/34 | 6/6 (3,1 s) | 7/48 |
+| 80% de 15 (3 s) | 8/8 (2,8 s) | 4/34 | 6/6 (2,8 s) | 9/48 |
+| 300 consecutivos (60 s) | 4/8 (66 s) | 0/34 | 3/6 (62 s) | 0/48 |
+| 80% de 300 (60 s) | 8/8 (60 s) | 0/34 | 6/6 (60 s) | 0/48 |
+
+**Conclusão.** Com 3 s de confirmação, a regra de porcentagem não melhora nada e marca um pouco mais de trânsito como ocupado. O que elimina os falsos positivos do trânsito é aumentar o tempo de confirmação. Com 60 s, porém, a regra de quadros consecutivos deixa de confirmar metade dos carros parados, porque uma falha de detecção em 300 quadros é quase certa. A regra de porcentagem só é necessária para tornar viável a confirmação longa.
+
+**Limitações.** As células de trânsito cobrem a imagem toda, e não só vagas demarcadas, então superestimam os falsos positivos de um trecho real. Os vídeos não têm chegadas nem saídas, então a liberação e o cronômetro não foram testados aqui.
