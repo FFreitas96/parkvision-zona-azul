@@ -21,7 +21,7 @@ from software.demarcacao.vagas import TIPOS_VAGA, Vaga, carregar_vagas, salvar_v
 from software.painel.painel import CORES
 from software.painel.texto import escrever
 
-JANELA = "ParkVision ZA - demarcação das vagas"
+JANELA = "ParkVision ZA - demarcacao das vagas"  # sem acentos: no Windows o OpenCV perde o mouse em títulos com acento
 LARGURA_MAX = 1280
 COR_TIPO = {"carro": CORES["livre"], "moto": (255, 160, 0)}
 
