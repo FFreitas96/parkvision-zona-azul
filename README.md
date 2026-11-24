@@ -58,6 +58,16 @@ Na primeira execução, o Ultralytics baixa o modelo `yolov8n.pt` (6 MB) para a 
 
 > Se o projeto estiver numa pasta do OneDrive, crie o ambiente virtual fora dela (ex.: `python -m venv C:\Users\<voce>\.venvs\parkvision-za`) para o OneDrive não sincronizar o PyTorch.
 
+## Demonstração rápida
+
+Com o vídeo `VIRAT_S_050301_01_000083_000320.mp4` do [VIRAT Video Dataset](https://data.kitware.com/#collection/56f56db28d777f753209ba9f) (exige aceitar o termo de uso) salvo em `videos/`, o arquivo `config/vagas.virat_0503.json` já traz 10 vagas demarcadas (8 com carro parado e 2 na pista):
+
+```powershell
+python -m software.executar --fonte videos\VIRAT_S_050301_01_000083_000320.mp4 --vagas config\vagas.virat_0503.json
+```
+
+As vagas começam verdes e ficam vermelhas depois de cerca de 60 s, o tempo da janela de confirmação; o cronômetro conta desde o início do vídeo.
+
 ## Como usar
 
 Todos os comandos são executados na raiz do repositório.
