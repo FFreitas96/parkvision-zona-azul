@@ -12,7 +12,7 @@ Controles:
   t                      alterna o tipo da próxima vaga (carro ou moto)
   z                      desfaz o último ponto; sem pontos, apaga a última vaga
   s                      salva o JSON
-  q, Esc                 sai
+  q, Esc                 sai (com alterações não salvas, pede para apertar de novo)
 """
 
 import argparse
@@ -75,17 +75,19 @@ def main():
     vagas = carregar_vagas(args.saida, largura, altura) if args.saida.exists() else []
     pontos: list[tuple[int, int]] = []
     tipo = TIPOS_VAGA[0]
+    alterado = False
     mensagem = (f"{len(vagas)} vagas carregadas de {args.saida}" if vagas else "Clique para marcar os cantos da vaga")
     mensagem += f" | {len(referencias)} veículos: o polígono deve cobrir o ponto amarelo"
 
     def fechar_vaga():
-        nonlocal pontos, mensagem
+        nonlocal pontos, mensagem, alterado
         if len(pontos) < 3:
             mensagem = "A vaga precisa de pelo menos 3 pontos"
             return
         vaga = Vaga(proximo_id(vagas), tipo, pontos)
         vagas.append(vaga)
         pontos = []
+        alterado = True
         mensagem = f"Vaga {vaga.id} ({vaga.tipo}) criada"
 
     def ao_clicar(evento, x, y, _flags, _param):
@@ -121,7 +123,10 @@ def main():
 
         tecla = cv2.waitKey(30) & 0xFF
         if tecla in (ord("q"), 27):
-            break
+            if not alterado or mensagem.startswith("Alterações não salvas"):
+                break
+            mensagem = "Alterações não salvas: s salva, q de novo sai sem salvar"
+            continue
         if tecla == 13:
             fechar_vaga()
         elif tecla == ord("t"):
@@ -131,11 +136,15 @@ def main():
                 pontos.pop()
             elif vagas:
                 mensagem = f"Vaga {vagas.pop().id} apagada"
+                alterado = True
         elif tecla == ord("s"):
             args.saida.parent.mkdir(parents=True, exist_ok=True)
             salvar_vagas(args.saida, vagas, largura, altura)
             mensagem = f"{len(vagas)} vagas salvas em {args.saida}"
+            alterado = False
         if cv2.getWindowProperty(JANELA, cv2.WND_PROP_VISIBLE) < 1:
+            if alterado:
+                print("Janela fechada com alterações não salvas: as vagas novas ou apagadas foram perdidas.")
             break
     cv2.destroyAllWindows()
 
