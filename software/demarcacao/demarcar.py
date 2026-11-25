@@ -24,6 +24,7 @@ import numpy as np
 
 from software.demarcacao.vagas import TIPOS_VAGA, Vaga, carregar_vagas, salvar_vagas
 from software.deteccao.detector import Detector
+from software.deteccao.fonte import DICA_LEITURA
 from software.painel.painel import CORES
 from software.painel.texto import escrever
 
@@ -45,7 +46,7 @@ def capturar_quadro(fonte: str, segundo: float) -> np.ndarray:
             ok, quadro = captura.read()
     captura.release()
     if not ok:
-        raise RuntimeError("Não foi possível ler um quadro da fonte")
+        raise RuntimeError(f"Não foi possível ler um quadro da fonte. {DICA_LEITURA}")
     return quadro
 
 

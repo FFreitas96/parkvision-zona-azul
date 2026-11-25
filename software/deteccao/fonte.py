@@ -7,6 +7,9 @@ from typing import Iterator
 import cv2
 import numpy as np
 
+DICA_LEITURA = ("Vídeos gravados com HDR no celular costumam abrir sem decodificar: grave com o "
+                "HDR desligado, em 1080p, ou converta o vídeo para um formato padrão.")
+
 
 def abrir_fonte(fonte: str) -> tuple[cv2.VideoCapture, bool]:
     """`fonte` pode ser um caminho de vídeo, o índice da webcam ("0") ou uma URL
@@ -16,6 +19,12 @@ def abrir_fonte(fonte: str) -> tuple[cv2.VideoCapture, bool]:
     captura = cv2.VideoCapture(int(fonte) if fonte.isdigit() else fonte)
     if not captura.isOpened():
         raise RuntimeError(f"Não foi possível abrir a fonte de vídeo: {fonte}")
+    if eh_arquivo:
+        # sem esta verificação, um arquivo que abre mas não decodifica encerra a sessão sem nenhum quadro
+        if not captura.read()[0]:
+            captura.release()
+            raise RuntimeError(f"O vídeo abriu, mas nenhum quadro pôde ser lido: {fonte}. {DICA_LEITURA}")
+        captura.set(cv2.CAP_PROP_POS_FRAMES, 0)
     return captura, eh_arquivo
 
 
