@@ -153,7 +153,7 @@ Como os recursos são limitados, o projeto não monitora o Centro inteiro. Ele v
 | Ponto da câmera | janela, sacada ou andar elevado de um estabelecimento que autorize, com visão oblíqua do trecho e sem obstrução por árvores ou ônibus. Evitar tripé exposto na calçada. |
 | Medições em campo | comprimento do trecho em metros, número de vagas de carro e de moto, sentido da via e tipo de estacionamento (paralelo ou em ângulo). A área do Centro, medida em 1,60 km², serve para situar o trecho. |
 | Verdade de referência | contagem manual do estado de cada vaga a cada 5 minutos, assistindo ao vídeo. Dois integrantes conferem em 10% dos instantes. |
-| Fallback | vídeos do dataset público PKLot, caso a coleta em campo seja inviável. |
+| Fallback | caso a coleta em campo seja inviável: vídeos do VIRAT Video Dataset (câmeras fixas em estacionamentos e ruas, para testar o filtro temporal) e fotos do CNRPark-EXT (9 câmeras com cada vaga marcada como livre ou ocupada, para medir o acerto por vaga). O PKLot tem só imagens e não serve para testar o filtro temporal. |
 
 | Sessão | Dia | Horário | Duração | Objetivo |
 | --- | --- | --- | --- | --- |
@@ -214,7 +214,7 @@ O protótipo não usa microcontrolador nem protocolos de barramento como I2C, SP
 | Software (Python, OpenCV, Ultralytics, Streamlit ou Tkinter, Git) | todo o processamento | n/a | R$ 0,00 |
 
 - **Celular como câmera.** O YOLOv8n redimensiona a entrada para o tamanho configurado (1280 pixels, escolhido nos testes com o VIRAT; 640 perdeu veículos distantes), então uma câmera Full HD é suficiente. O celular já está disponível e permite gravar o vídeo ou transmiti-lo, e a equipe pode escolher o ângulo mais elevado possível.
-- **Notebook sem GPU.** O YOLOv8n leva 80,4 ms por imagem em CPU com ONNX, segundo a documentação do fabricante, o que equivale a cerca de 12 quadros por segundo e atende o RNF02. O desempenho real depende do processador do notebook e será medido no V0.
+- **Notebook sem GPU.** O YOLOv8n leva 80,4 ms por imagem em CPU com ONNX e entrada de 640 pixels, segundo a documentação do fabricante, o que equivaleria a cerca de 12 quadros por segundo. Com a entrada de 1280 pixels adotada no projeto, o sistema completo mediu 7 quadros por segundo sem janela e de 5,1 a 6,0 com o painel aberto, em CPU com vídeo 1080p, o que atende o RNF02 com pouca folga. O desempenho no notebook da equipe ainda será medido.
 - **YOLOv8n em vez de modelos maiores.** O modelo n tem 3,2 milhões de parâmetros e 37,3 de mAP no COCO. O modelo s (11,2 milhões de parâmetros, 44,9 de mAP, 128,4 ms em CPU, cerca de 7,8 quadros por segundo) fica como alternativa caso a acurácia do n seja insuficiente, ainda acima de 5 quadros por segundo.
 - **OpenCV.** Cobre captura, desenho dos polígonos com o mouse, teste de ponto dentro do polígono e exibição, sem dependências extras.
 
@@ -222,7 +222,7 @@ O protótipo não usa microcontrolador nem protocolos de barramento como I2C, SP
 
 Como o protótipo é de software, a documentação oficial consultada é a do modelo e a do conjunto de dados. Os campos de hardware ficam pendentes até a escolha do aparelho.
 
-| Campo | YOLOv8n | PKLot (fallback) |
+| Campo | YOLOv8n | PKLot (referência) |
 | --- | --- | --- |
 | Fabricante ou autor | Ultralytics | Almeida et al., UFPR |
 | Modelo ou versão | yolov8n.pt, detecção, 80 classes do COCO | imagens de estacionamentos rotuladas como ocupado ou vazio |
@@ -243,12 +243,12 @@ Os dados do celular escolhido (fabricante, modelo, resolução, taxa de quadros,
 | Python 3 | linguagem do projeto | exigida pelo RNF05 e com o maior ecossistema de visão computacional |
 | OpenCV | captura, demarcação com mouse, desenho e teste de ponto no polígono | biblioteca aberta, sem custo |
 | Ultralytics YOLOv8n | detecção de carros e motos | modelo pré-treinado, dispensa treino próprio; licença AGPL-3.0 exige atenção se o código for distribuído |
-| NumPy, pandas e scikit-learn | CSV, resumo e métricas (matriz de confusão, precisão, revocação) | simplificam os cálculos da validação |
-| Tkinter ou Streamlit | painel do operador | opções previstas no ParkVision original, a decidir no V1 |
+| NumPy e pandas | CSV, resumo e métricas (matriz de confusão, precisão, revocação) | simplificam os cálculos da validação |
+| OpenCV (janela) | painel do operador | escolhida no V1 no lugar de Tkinter ou Streamlit: mais simples, sem dependência extra e sem custo de desempenho |
 | JSON e CSV | configuração das vagas e registro de eventos | formatos abertos e fáceis de auditar |
 | Git e GitHub | versionamento | exigido pelo roteiro |
 | Google Earth ou OpenStreetMap | medir o trecho e delimitar a área do Centro | ferramentas gratuitas |
-| Dataset PKLot | testes iniciais e demonstração de contingência | dataset público, sem custo |
+| Datasets VIRAT e CNRPark-EXT | testes iniciais, calibração e contingência | públicos e sem custo; o VIRAT exige aceitar o termo de uso da Kitware |
 
 ## 19. Fluxo de Dados
 
@@ -348,7 +348,7 @@ O desenvolvimento é incremental e mantém as três fases do ParkVision original
 | Risco | Probabilidade | Impacto | Estratégia |
 | --- | --- | --- | --- |
 | Ângulo ruim da câmera e oclusão entre veículos | Alta | Alta | Câmera elevada, uso do ponto na base da caixa, ajuste dos polígonos e teste do ângulo no V0. |
-| Falta de autorização para filmar do estabelecimento | Média | Alta | Pedir com antecedência a mais de um local e manter o PKLot como contingência. |
+| Falta de autorização para filmar do estabelecimento | Média | Alta | Pedir com antecedência a mais de um local e manter os datasets VIRAT e CNRPark-EXT como contingência. |
 | Furto ou dano ao equipamento no Centro | Média | Alta | Filmar de dentro do estabelecimento e nunca deixar equipamento exposto na calçada. |
 | Veículos em trânsito ou paradas rápidas geram falsos positivos | Alta | Média | Filtro temporal com fração mínima de quadros em uma janela de 60 segundos. |
 | YOLOv8n erra em motos ou veículos parcialmente visíveis | Média | Média | Ajustar o limiar de confiança e testar o YOLOv8s. Treino próprio só como extensão. |
@@ -408,7 +408,7 @@ Guardar, a cada etapa, evidências que alimentem a documentação final:
 1. Apresentar esta documentação ao professor e fechar a equipe e os responsáveis.
 2. Criar o repositório Git com a estrutura acima.
 3. Visitar o Centro, escolher o trecho, medir o comprimento, contar as vagas e pedir a autorização do ponto de filmagem.
-4. Rodar o YOLOv8n em vídeos de teste e no PKLot e medir os quadros por segundo.
+4. Rodar o YOLOv8n em vídeos de teste, no VIRAT e no CNRPark-EXT e medir os quadros por segundo.
 5. Gravar de 10 a 15 minutos do trecho para o V1.
 6. Implementar a demarcação das vagas e o JSON.
 7. Cotar o suporte e a extensão e registrar a fonte dos preços.
@@ -435,3 +435,5 @@ Acesso a todas as páginas em 13 out. 2026.
 - ULTRALYTICS. Explore Ultralytics YOLOv8. Documentação. Disponível em: [docs.ultralytics.com](https://docs.ultralytics.com/models/yolov8/).
 - ALMEIDA, P. R. L. et al. PKLot: a robust dataset for parking lot classification. Expert Systems with Applications, v. 42, n. 11, p. 4937-4949, 2015. DOI: [10.1016/j.eswa.2015.02.009](https://doi.org/10.1016/j.eswa.2015.02.009).
 - ROBOFLOW. PKLot Dataset (CC BY 4.0). Disponível em: [public.roboflow.com](https://public.roboflow.com/object-detection/pklot).
+- OH, S. et al. A large-scale benchmark dataset for event recognition in surveillance video. In: IEEE CONFERENCE ON COMPUTER VISION AND PATTERN RECOGNITION (CVPR), 2011. VIRAT Video Dataset, Release 2.0. Disponível em: [data.kitware.com](https://data.kitware.com/#collection/56f56db28d777f753209ba9f). Acesso em: 24 nov. 2026.
+- AMATO, G. et al. Deep learning for decentralized parking lot occupancy detection. Expert Systems with Applications, v. 72, p. 327-334, 2017. CNRPark-EXT (ODbL 1.0). Disponível em: [cnrpark.it](http://cnrpark.it). Acesso em: 24 nov. 2026.
