@@ -170,3 +170,43 @@ O YOLO rodou uma vez com confiança 0,10 e as caixas foram filtradas por limiare
 2. Em vagas de moto atrás de carros, a moto pode ficar encoberta, e a vaga ser ocupada pelo ponto do carro vizinho.
 
 **Melhoria e novo teste.** A ferramenta de demarcação passou a mostrar em amarelo os pontos de referência dos veículos detectados no quadro (commit `89c05f9`). Com ela, o usuário redesenhou as vagas da mesma cena e o painel acertou **6 de 6** (antes, 4 de 6): 5 vagas com veículo ocupadas e a vaga vazia na pista livre, a 6,0 FPS com o painel aberto.
+
+## 25/11/2026: calibração em vídeo do Pexels com carros entrando e saindo
+
+Vídeo: Pexels 14286402 (licença Pexels), salvo como `videos/pexels_14286402.mp4`. Drone parado no ar com vista **oblíqua** de um estacionamento grande, 3840x2160, 30 FPS, 119 s, com cerca de 250 carros visíveis. Durante o vídeo, 5 carros saem das vagas e 3 chegam. O drone deriva entre 12 e 36 px (em 4K) ao longo do vídeo.
+
+Outros vídeos verificados e descartados: Pexels 12125602 (drone na vertical: 0 ou 1 veículo detectado), `dlp_annotation.mp4` (vertical e com caixas já desenhadas na imagem) e os vídeos dos repositórios SoftServeInc/smartparking (fotos em sequência, sem movimento contínuo) e verjin-dev/Car_Parking_Space_Detection (o mesmo `github_verjin_carPark.mp4` já testado).
+
+**Vagas** (`config/vagas.pexels_14286402.json`, 28 vagas). V01 a V19 foram geradas automaticamente a partir de caixas paradas no mesmo lugar ao longo do vídeo (yolov8s, 1920, um quadro a cada 2 s) e escolhidas em três grupos: 5 com saída de carro, 9 com carro detectado em 90% ou mais dos quadros e 5 com carro parado detectado só em parte dos quadros. V20 a V28 foram demarcadas pelo usuário: 4 carros sem ponto amarelo na fileira mais próxima da câmera, 3 vagas vazias e 2 que recebem carro no fim do vídeo. Como as vagas automáticas saem do próprio detector, as manuais evitam que a avaliação fique inflada.
+
+**Gabarito.** Estado real de cada vaga conferido em recortes do vídeo, com o instante de cada troca. Os 3 s em volta de cada troca, com o carro manobrando, ficaram fora da avaliação.
+
+**Acerto por vaga quadro a quadro, sem o filtro temporal** (1 quadro/s, 28 vagas, 3.276 verificações):
+
+| Modelo | Entrada | Confiança | Acerto | Ocupada vista como livre | Livre vista como ocupada |
+| --- | --- | --- | --- | --- | --- |
+| YOLOv8n | 1280 | 0,20 (padrão) | 61,5% | 1.252 | 9 |
+| YOLOv8n | 1280 | 0,10 | 75,0% | 792 | 27 |
+| YOLOv8n | 1920 | 0,10 | 77,7% | 721 | 8 |
+| YOLOv8s | 1920 | 0,20 | 78,2% | 712 | 2 |
+| YOLOv8s | 1920 | 0,10 | **82,4%** | 565 | 13 |
+| YOLOv8s | 2560 | 0,10 | 77,4% | 712 | 29 |
+
+Por vaga, com YOLOv8s, 1920 e 0,10: vagas vazias de 91% a 100%, carros estáveis de 93% a 100%, vagas com saída de 88% a 100%, carros intermitentes de 45% a 99%, e as 4 vagas da fileira mais próxima da câmera (V20 a V23) de 0% a 25%. Com o padrão, essas 4 vagas ficaram em 0%.
+
+**Com o filtro temporal**, simulado sobre as mesmas detecções. Foram excluídos os primeiros 60 s (o filtro ainda não confirmou nenhuma ocupação), o atraso projetado depois de cada troca (60 s para ocupar, 30 s para liberar) e as vagas V20 a V23, sobrando 24 vagas:
+
+| Configuração | `presenca_minima` 0,5 | 0,6 | 0,8 (padrão) |
+| --- | --- | --- | --- |
+| YOLOv8n, 1280, 0,20 (padrão) | 70,9% | 70,8% | 61,0% |
+| YOLOv8s, 1920, 0,10 | 96,8% | 96,1% | 94,2% |
+
+**Desempenho.** Inferência em CPU num quadro 4K: cerca de 0,1 s com YOLOv8n em 1280 e cerca de 0,8 s com YOLOv8s em 1920, o que dá cerca de 1,2 quadro por segundo e não atende o RNF02 (5 quadros por segundo com YOLOv8n).
+
+**Conclusões.**
+1. **Cena ampla com carros pequenos pede modelo e entrada maiores.** Com drone alto e cerca de 250 carros no quadro, o padrão perde mais da metade dos carros. YOLOv8s em 1920 com confiança 0,10 passa da meta do RNF04 (90%) sem mudar os 80% de presença do RF04. Esses parâmetros ficaram salvos em `config/parametros.pexels.json`.
+2. **Entrada maior que 1920 piorou.** Em 2560 e 3840, os dois modelos encontraram menos carros.
+3. **A borda do quadro com vista quase vertical não funciona**, com qualquer configuração. É o mesmo problema do vídeo do verjin: a regra de câmera oblíqua vale também para as bordas da imagem, e vagas nessa região não devem ser demarcadas.
+4. **Detecção intermitente é o principal erro com o filtro.** Carros parados detectados em menos de 80% dos quadros nunca ficam ocupados. Baixar a confiança reduziu esse problema mais do que baixar a `presenca_minima`.
+
+**Decisão.** A configuração padrão (YOLOv8n, 1280, 0,20) continua, porque a Zona Azul é filmada de perto, com poucas vagas e carros grandes na imagem, como no CNRPark-EXT (91,8%) e no VIRAT, e porque o YOLOv8s em 1920 não atende o RNF02. A confiança de 0,20 também fica, pelo risco de cones serem detectados dentro das vagas (Problema 6). A configuração final será conferida com a mesma avaliação no vídeo do trecho real; se os carros ficarem pequenos na imagem, o perfil `parametros.pexels.json` é a alternativa já medida.

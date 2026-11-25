@@ -1,0 +1,18 @@
+{
+  "modelo": "yolov8s.pt",
+  "tamanho_entrada": 1920,
+  "confianca_minima": 0.2,
+  "classes_veiculo": {
+    "2": "carro",
+    "3": "moto",
+    "5": "onibus",
+    "7": "caminhao"
+  },
+  "taxa_processamento_fps": 5,
+  "segundos_para_ocupar": 60,
+  "presenca_minima": 0.8,
+  "segundos_para_liberar": 30,
+  "limite_permanencia_min": 120,
+  "largura_exibicao": 1280,
+  "pasta_eventos": "data"
+}

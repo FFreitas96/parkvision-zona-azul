@@ -126,6 +126,8 @@ Mostra acerto, precisão e revocação da classe "ocupada" e a matriz de confus�
 
 A vaga fica ocupada quando há veículo em pelo menos `presenca_minima` dos quadros dos últimos `segundos_para_ocupar` segundos. A janela longa descarta carros parados no trânsito ou no semáforo, e a fração tolera as falhas curtas de detecção de um carro estacionado (ver `docs/registro-desenvolvimento.md`). Por isso o painel só fica vermelho cerca de 1 minuto depois da chegada, mas a permanência gravada conta desde a chegada. Os valores são pontos de partida e devem ser calibrados com o vídeo do trecho real.
 
+Perfil alternativo `config/parametros.pexels.json` (`yolov8s.pt`, entrada 1920): para cenas amplas, com carros pequenos na imagem. Num estacionamento filmado por drone, subiu o acerto com o filtro de 61% para 94%, mas roda a cerca de 1,2 quadro por segundo em CPU, abaixo do RNF02. Use com `--parametros config/parametros.pexels.json`.
+
 ## Formato do CSV de eventos
 
 `data_hora, t_video_s, evento, vaga, tipo, status, permanencia_s`, onde `evento` é `inicio_sessao`, `mudanca` ou `fim_sessao` e `status` é `livre`, `ocupada` ou `excedida` (acima do limite). Os eventos são datados no momento efetivo da mudança, e não no momento em que o filtro temporal a confirmou, para que a permanência gravada seja a real. O atraso de exibição no painel é o que o RNF03 mede.
@@ -137,7 +139,7 @@ Limitação: um veículo que já estava parado quando a sessão começou tem a p
 | Etapa | Situação |
 | --- | --- |
 | Software V1 (RF01 a RF09) | implementado, com testes automatizados para RF01 e RF04 a RF09 |
-| Testes com dados públicos | Mixkit, VIRAT (cenas 0500 e 0503) e CNRPark-EXT (91,8% de acerto por vaga com confiança 0,20); resultados em `docs/registro-desenvolvimento.md` |
+| Testes com dados públicos | Mixkit, VIRAT (cenas 0500 e 0503), CNRPark-EXT (91,8% de acerto por vaga com confiança 0,20) e Pexels 14286402 (calibração com carros entrando e saindo); resultados em `docs/registro-desenvolvimento.md` |
 | Validação | ferramenta pronta; falta coletar as sessões A a D e fazer a contagem manual |
 | Desempenho (RNF02) | YOLOv8n com entrada 1280 em CPU, vídeo 1080p: 7 FPS sem janela e 5,1 a 6,0 FPS com o painel aberto no notebook de desenvolvimento; medir no notebook da equipe |
 | Pendências | desfoque de placas e rostos nos vídeos da apresentação (RNF06), testes com o vídeo real do trecho |
