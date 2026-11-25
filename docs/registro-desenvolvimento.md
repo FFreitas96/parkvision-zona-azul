@@ -168,3 +168,5 @@ O YOLO rodou uma vez com confiança 0,10 e as caixas foram filtradas por limiare
 **Lições para a demarcação do trecho real.**
 1. Desenhar o polígono **mais abaixo**, cobrindo a ponta do veículo mais próxima da borda inferior da imagem, onde o sistema coloca o ponto de referência. O painel mostra esses pontos em branco: o jeito prático é rodar o painel, ver onde os pontos caem e ajustar.
 2. Em vagas de moto atrás de carros, a moto pode ficar encoberta, e a vaga ser ocupada pelo ponto do carro vizinho.
+
+**Melhoria e novo teste.** A ferramenta de demarcação passou a mostrar em amarelo os pontos de referência dos veículos detectados no quadro (commit `89c05f9`). Com ela, o usuário redesenhou as vagas da mesma cena e o painel acertou **6 de 6** (antes, 4 de 6): 5 vagas com veículo ocupadas e a vaga vazia na pista livre, a 6,0 FPS com o painel aberto.
