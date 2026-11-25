@@ -210,3 +210,22 @@ Por vaga, com YOLOv8s, 1920 e 0,10: vagas vazias de 91% a 100%, carros estáveis
 4. **Detecção intermitente é o principal erro com o filtro.** Carros parados detectados em menos de 80% dos quadros nunca ficam ocupados. Baixar a confiança reduziu esse problema mais do que baixar a `presenca_minima`.
 
 **Decisão.** A configuração padrão (YOLOv8n, 1280, 0,20) continua, porque a Zona Azul é filmada de perto, com poucas vagas e carros grandes na imagem, como no CNRPark-EXT (91,8%) e no VIRAT, e porque o YOLOv8s em 1920 não atende o RNF02. A confiança de 0,20 também fica, pelo risco de cones serem detectados dentro das vagas (Problema 6). A configuração final será conferida com a mesma avaliação no vídeo do trecho real; se os carros ficarem pequenos na imagem, o perfil `parametros.pexels.json` é a alternativa já medida.
+
+## 25/11/2026: rua com carros junto à calçada (cena próxima da Zona Azul)
+
+Vídeo: Pexels 16796860 (licença Pexels). Rua com carros estacionados junto à calçada, filmada do alto de um prédio em frente, com câmera parada e vista **oblíqua**, 3840x2160, 30 FPS, 92 s. Os mesmos carros ficam estacionados o vídeo todo, e o trânsito passa na frente das vagas (4 carros cruzam a cena, um deles por dentro da borda de baixo da V04).
+
+**Problema 7: vídeo que abre mas não decodifica.** O arquivo original abre no OpenCV, mas nenhum quadro é lido: a conversão de cor embutida no OpenCV não aceita a curva de transferência do vídeo (`log100`), comum em gravações HDR de celular. O `executar` encerrava a sessão sem processar nenhum quadro e sem mostrar erro. **Solução:** o `abrir_fonte` passou a ler o primeiro quadro dos arquivos e, se falhar, mostra um erro que sugere gravar com o HDR desligado ou converter o vídeo (commit `8541bdb`, com 2 testes novos). O vídeo foi convertido para 1920x1080 (`videos/pexels_16796860_1080p.mp4`), lendo pelo Media Foundation do Windows e gravando com o OpenCV. **Para o vídeo real:** gravar com o HDR do celular desligado, em 1080p e 30 FPS.
+
+**Teste com a configuração padrão** (YOLOv8n, 1280, confiança 0,20, 5 quadros por segundo) e 4 vagas demarcadas pelo usuário (`config/vagas.pexels_16796860.json`):
+
+| Vaga | Real | Detecção quadro a quadro (460 quadros) | Sistema |
+| --- | --- | --- | --- |
+| V01 | ocupada | 100% | ocupada o vídeo todo |
+| V02 | ocupada | 100% | ocupada o vídeo todo |
+| V03 | ocupada | 100% | ocupada o vídeo todo |
+| V04 | ocupada | 100% | ocupada o vídeo todo |
+
+O sistema completo rodou a 6,4 FPS sem janela. Os carros que passaram na frente não fizeram o detector perder nenhum carro estacionado, e o ponto de referência de nenhum deles caiu dentro de uma vaga. Em 21 quadros, uma vaga recebeu um segundo ponto de detecções fracas (confiança de 0,20 a 0,37): a frente do carro vizinho, uma bicicleta classificada como moto e um objeto pequeno. Numa vaga vazia, isso ficaria muito abaixo dos 80% de presença que o filtro exige.
+
+**Conclusão.** Na cena mais parecida com a Zona Azul, a configuração padrão acertou todas as vagas, o que confirma a decisão de mantê-la. Este vídeo não tem chegadas nem saídas, nem vagas vazias; a troca de estado só foi testada no vídeo do drone, e deve ser conferida no vídeo real.
