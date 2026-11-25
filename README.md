@@ -78,7 +78,7 @@ Todos os comandos são executados na raiz do repositório.
 python -m software.demarcacao.demarcar --fonte videos\sessao_A.mp4 --segundo 30
 ```
 
-Clique nos cantos de cada vaga, feche com Enter ou botão direito, use `t` para alternar entre carro e moto, `z` para desfazer e `s` para salvar em `config/vagas.json`. Se a resolução do vídeo mudar depois, os polígonos são reescalados automaticamente.
+Clique nos cantos de cada vaga, feche com Enter ou botão direito, use `t` para alternar entre carro e moto, `z` para desfazer e `s` para salvar em `config/vagas.json`. Os pontos amarelos são os pontos de referência dos veículos detectados no quadro: desenhe cada polígono cobrindo o ponto amarelo do veículo estacionado na vaga, ou a vaga não será marcada como ocupada. Se a resolução do vídeo mudar depois, os polígonos são reescalados automaticamente.
 
 **2. Monitorar:**
 

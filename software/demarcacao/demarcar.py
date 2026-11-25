@@ -2,6 +2,10 @@
 
 Uso: python -m software.demarcacao.demarcar --fonte video.mp4 [--segundo 10] [--saida config/vagas.json]
 
+Os pontos amarelos são os pontos de referência (centro da base da caixa) dos
+veículos que o YOLO detecta no quadro. Para a vaga ser ocupada, o polígono
+precisa cobrir o ponto amarelo do veículo estacionado nela.
+
 Controles:
   clique esquerdo        adiciona um ponto ao polígono atual
   clique direito, Enter  fecha a vaga (mínimo de 3 pontos)
@@ -12,18 +16,21 @@ Controles:
 """
 
 import argparse
+import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from software.demarcacao.vagas import TIPOS_VAGA, Vaga, carregar_vagas, salvar_vagas
+from software.deteccao.detector import Detector
 from software.painel.painel import CORES
 from software.painel.texto import escrever
 
 JANELA = "ParkVision ZA - demarcacao das vagas"  # sem acentos: no Windows o OpenCV perde o mouse em títulos com acento
 LARGURA_MAX = 1280
 COR_TIPO = {"carro": CORES["livre"], "moto": (255, 160, 0)}
+AMARELO, PRETO = (0, 255, 255), (0, 0, 0)
 
 
 def capturar_quadro(fonte: str, segundo: float) -> np.ndarray:
@@ -55,15 +62,21 @@ def main():
     parser.add_argument("--fonte", required=True, help="vídeo, índice da webcam ou URL do celular")
     parser.add_argument("--segundo", type=float, default=0, help="instante do vídeo usado como fundo")
     parser.add_argument("--saida", type=Path, default=Path("config/vagas.json"))
+    parser.add_argument("--parametros", type=Path, default=Path("config/parametros.json"))
     args = parser.parse_args()
 
     quadro = capturar_quadro(args.fonte, args.segundo)
+    print("Detectando veículos no quadro...")
+    p = json.loads(args.parametros.read_text(encoding="utf-8"))
+    detector = Detector(p["modelo"], p["confianca_minima"], p["classes_veiculo"], p["tamanho_entrada"])
+    referencias = [(int(x), int(y)) for x, y in (d.ponto_referencia for d in detector.detectar(quadro))]
     altura, largura = quadro.shape[:2]
     escala = min(1.0, LARGURA_MAX / largura)
     vagas = carregar_vagas(args.saida, largura, altura) if args.saida.exists() else []
     pontos: list[tuple[int, int]] = []
     tipo = TIPOS_VAGA[0]
-    mensagem = f"{len(vagas)} vagas carregadas de {args.saida}" if vagas else "Clique para marcar os cantos da vaga"
+    mensagem = (f"{len(vagas)} vagas carregadas de {args.saida}" if vagas else "Clique para marcar os cantos da vaga")
+    mensagem += f" | {len(referencias)} veículos: o polígono deve cobrir o ponto amarelo"
 
     def fechar_vaga():
         nonlocal pontos, mensagem
@@ -91,6 +104,9 @@ def main():
             cv2.polylines(tela, [v.contorno], True, COR_TIPO[v.tipo], 2)
             cx, cy = v.centro()
             textos.append((f"{v.id} {v.tipo}", (cx - tam, cy), tam, (0, 0, 0), COR_TIPO[v.tipo]))
+        for r in referencias:
+            cv2.circle(tela, r, 8, PRETO, -1)
+            cv2.circle(tela, r, 6, AMARELO, -1)
         if pontos:
             cv2.polylines(tela, [np.array(pontos, np.int32)], False, (255, 255, 255), 2)
             for p in pontos:
