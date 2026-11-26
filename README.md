@@ -31,6 +31,7 @@ câmera ──> captura (OpenCV) ──> detecção (YOLOv8n) ──> regras de 
 | `software/deteccao/fonte.py` | entrada de vídeo, webcam ou celular | RF02 |
 | `software/deteccao/detector.py` | YOLOv8n, ponto de referência no centro da base da caixa | RF03 |
 | `software/deteccao/estado.py` | filtro temporal, cronômetro e limite de permanência | RF04, RF07 |
+| `software/deteccao/aparencia.py` | aparência do veículo, para perceber troca de carro na vaga | RF07 |
 | `software/painel/` | cores das vagas, contador de vagas livres e alertas | RF05, RF06 |
 | `software/metricas/registro.py` | CSV de eventos | RF08 |
 | `software/metricas/resumo.py` | ocupação e permanência média por vaga | RF09 |
@@ -123,6 +124,8 @@ Mostra acerto, precisão e revocação da classe "ocupada" e a matriz de confus�
 | `segundos_para_ocupar` | 60 | janela de tempo observada antes de a vaga ficar ocupada |
 | `presenca_minima` | 0,8 | fração mínima dos quadros da janela com veículo na vaga |
 | `segundos_para_liberar` | 30 | tempo vazia para a vaga ficar livre e o cronômetro zerar |
+| `semelhanca_mesmo_carro` | 0,6 | abaixo disso, o veículo que volta é outro carro e o cronômetro recomeça |
+| `segundos_verificar_troca` | 5 | ausência mínima para comparar o veículo, e duração da comparação |
 | `limite_permanencia_min` | 120 | limite da Zona Azul; reduza para 2 no teste do RF05 |
 | `largura_exibicao` | 1280 | largura máxima da janela do painel |
 

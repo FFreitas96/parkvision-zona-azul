@@ -9,16 +9,25 @@ Os tempos `t` são segundos de vídeo desde o início da sessão. Os eventos sã
 datados no momento efetivo da mudança (primeiro quadro com veículo na janela
 que confirmou a ocupação, ou instante em que a vaga ficou vazia), e não no
 momento em que o filtro confirmou. Assim a permanência gravada é a real.
+
+Troca rápida de carro: se a vaga volta a ter veículo antes de ser liberada, mas
+depois de `segundos_verificar_troca` vazia, a aparência é comparada pelos mesmos
+`segundos_verificar_troca`. Se for outro carro, a permanência anterior é
+encerrada no instante em que a vaga esvaziou e a nova começa na volta.
 """
 
 from collections import deque
 from dataclasses import dataclass
 
+import numpy as np
+
 from software.demarcacao.vagas import Vaga
+from software.deteccao.aparencia import semelhanca
 
 LIVRE = "livre"
 OCUPADA = "ocupada"
 EXCEDIDA = "excedida"  # ocupada há mais que o limite regulamentar
+PESO_NOVA_AMOSTRA = 0.05  # a referência muda devagar, para o carro saindo da vaga quase não alterá-la
 
 
 @dataclass
@@ -31,13 +40,19 @@ class Evento:
 
 class EstadoVaga:
     def __init__(self, vaga: Vaga, segundos_para_ocupar: float, presenca_minima: float,
-                 segundos_para_liberar: float, limite_s: float):
+                 segundos_para_liberar: float, limite_s: float,
+                 semelhanca_minima: float = 0.6, segundos_verificar_troca: float = 5.0):
         self.vaga = vaga
         self.segundos_para_ocupar = segundos_para_ocupar
         self.presenca_minima = presenca_minima
         self.segundos_para_liberar = segundos_para_liberar
         self.limite_s = limite_s
+        self.semelhanca_minima = semelhanca_minima
+        self.segundos_verificar_troca = segundos_verificar_troca
         self.status = LIVRE
+        self._referencia: np.ndarray | None = None  # aparência do carro estacionado
+        self._saiu_em = 0.0
+        self._volta: list[tuple[float, bool, np.ndarray | None]] | None = None  # amostras em verificação
         self.inicio_ocupacao: float | None = None
         self._janela: deque[tuple[float, bool]] = deque()
         self._vazia_desde: float | None = None
@@ -45,9 +60,17 @@ class EstadoVaga:
     def permanencia(self, t: float) -> float:
         return 0.0 if self.inicio_ocupacao is None else t - self.inicio_ocupacao
 
-    def atualizar(self, tem_veiculo: bool, t: float) -> Evento | None:
+    def atualizar(self, tem_veiculo: bool, t: float, aparencia: np.ndarray | None = None) -> Evento | None:
         if self.status == LIVRE:
+            self._aprender(aparencia)
             return self._confirmar_ocupacao(tem_veiculo, t)
+
+        ausente_ha = 0.0 if self._vazia_desde is None else t - self._vazia_desde
+        if (tem_veiculo and aparencia is not None and self._referencia is not None
+                and ausente_ha >= self.segundos_verificar_troca):
+            self._saiu_em, self._volta = self._vazia_desde, []
+        if self._volta is not None:
+            self._volta.append((t, tem_veiculo, aparencia))
 
         if not tem_veiculo:
             if self._vazia_desde is None:
@@ -58,14 +81,43 @@ class EstadoVaga:
                 self.status = LIVRE
                 self.inicio_ocupacao = None
                 self._vazia_desde = None
+                self._referencia = None
+                self._volta = None
                 return Evento(fim, self.vaga, LIVRE, permanencia)
             return None
 
         self._vazia_desde = None
+        if self._volta is not None:
+            if t - self._volta[0][0] < self.segundos_verificar_troca:
+                return None  # ainda não se sabe se é o mesmo carro: nada de alerta de limite
+            amostras, self._volta = self._volta, None
+            semelhancas = [semelhanca(self._referencia, a) for _, _, a in amostras if a is not None]
+            if np.median(semelhancas) < self.semelhanca_minima:
+                return self._trocar_carro(amostras)
+        self._aprender(aparencia)
         if self.status == OCUPADA and self.permanencia(t) >= self.limite_s:
             self.status = EXCEDIDA
             return Evento(self.inicio_ocupacao + self.limite_s, self.vaga, EXCEDIDA, self.limite_s)
         return None
+
+    def _aprender(self, aparencia: np.ndarray | None):
+        if aparencia is None:
+            return
+        if self._referencia is None:
+            self._referencia = aparencia.copy()
+        else:
+            self._referencia = (1 - PESO_NOVA_AMOSTRA) * self._referencia + PESO_NOVA_AMOSTRA * aparencia
+
+    def _trocar_carro(self, amostras) -> Evento:
+        """Encerra a permanência do carro que saiu. O novo passa pelo filtro desde a volta."""
+        evento = Evento(self._saiu_em, self.vaga, LIVRE, self._saiu_em - self.inicio_ocupacao)
+        self.status = LIVRE
+        self.inicio_ocupacao = None
+        self._referencia = None
+        for t, tem_veiculo, aparencia in amostras:
+            self._janela.append((t, tem_veiculo))
+            self._aprender(aparencia)
+        return evento
 
     def _confirmar_ocupacao(self, tem_veiculo: bool, t: float) -> Evento | None:
         janela = self._janela
@@ -86,21 +138,30 @@ class EstadoVaga:
 
 class MonitorVagas:
     def __init__(self, vagas: list[Vaga], segundos_para_ocupar: float, presenca_minima: float,
-                 segundos_para_liberar: float, limite_s: float):
-        self.estados = [EstadoVaga(v, segundos_para_ocupar, presenca_minima, segundos_para_liberar, limite_s)
+                 segundos_para_liberar: float, limite_s: float,
+                 semelhanca_minima: float = 0.6, segundos_verificar_troca: float = 5.0):
+        self.estados = [EstadoVaga(v, segundos_para_ocupar, presenca_minima, segundos_para_liberar, limite_s,
+                                   semelhanca_minima, segundos_verificar_troca)
                         for v in vagas]
 
-    def atualizar(self, pontos_referencia: list[tuple[float, float]], t: float) -> list[Evento]:
-        """Cada ponto de referência (centro da base da caixa) ocupa no máximo uma vaga."""
-        com_veiculo = set()
-        for x, y in pontos_referencia:
+    def atualizar(self, pontos_referencia: list[tuple[float, float]], t: float,
+                  aparencias: list[np.ndarray | None] | None = None) -> list[Evento]:
+        """Cada ponto de referência (centro da base da caixa) ocupa no máximo uma vaga.
+        `aparencias` segue a ordem dos pontos. Com mais de um veículo na vaga, vale o
+        mais próximo do centro dela."""
+        com_veiculo = {}  # id da vaga -> (distância ao centro, aparência)
+        for (x, y), aparencia in zip(pontos_referencia, aparencias or [None] * len(pontos_referencia)):
             for estado in self.estados:
                 if estado.vaga.contem(x, y):
-                    com_veiculo.add(estado.vaga.id)
+                    cx, cy = estado.vaga.centro()
+                    distancia = (x - cx) ** 2 + (y - cy) ** 2
+                    if estado.vaga.id not in com_veiculo or distancia < com_veiculo[estado.vaga.id][0]:
+                        com_veiculo[estado.vaga.id] = (distancia, aparencia)
                     break
         eventos = []
         for estado in self.estados:
-            evento = estado.atualizar(estado.vaga.id in com_veiculo, t)
+            _, aparencia = com_veiculo.get(estado.vaga.id, (None, None))
+            evento = estado.atualizar(estado.vaga.id in com_veiculo, t, aparencia)
             if evento:
                 eventos.append(evento)
         return eventos

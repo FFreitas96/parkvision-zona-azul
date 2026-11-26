@@ -1,4 +1,7 @@
+import numpy as np
+
 from software.demarcacao.vagas import Vaga
+from software.deteccao.aparencia import assinatura, semelhanca
 from software.deteccao.estado import EXCEDIDA, LIVRE, OCUPADA, EstadoVaga, MonitorVagas
 
 FPS = 5
@@ -86,3 +89,62 @@ def test_rf06_contagem_por_tipo_e_um_veiculo_por_vaga():
     eventos = monitor.atualizar([(100, 50), (350, 50), (900, 900)], t=0)
     assert sorted(e.vaga.id for e in eventos) == ["V01", "V03"]
     assert monitor.contagem() == {"carro": (1, 2), "moto": (0, 1)}
+
+
+CARRO_A, CARRO_B = np.array([1.0, -1.0, 1.0, -1.0]), np.array([1.0, 1.0, -1.0, -1.0])
+
+
+def simular_carros(estado, trechos):
+    """trechos: lista de (aparência do carro ou None se a vaga está vazia, segundos)."""
+    eventos, t = [], 0.0
+    for carro, segundos in trechos:
+        for _ in range(segundos * FPS):
+            ev = estado.atualizar(carro is not None, t, carro)
+            if ev:
+                eventos.append(ev)
+            t += PASSO
+    return eventos
+
+
+def test_rf07_troca_rapida_de_carro_registra_duas_permanencias():
+    eventos = simular_carros(estado_padrao(), [(CARRO_A, 600), (None, 20), (CARRO_B, 580), (None, 31)])
+    assert [e.status for e in eventos] == [OCUPADA, LIVRE, OCUPADA, LIVRE]
+    assert [round(e.t) for e in eventos] == [0, 600, 620, 1200]
+    assert [round(e.permanencia_s) for e in eventos] == [0, 600, 0, 580]
+
+
+def test_rf07_mesmo_carro_apos_falha_de_deteccao_mantem_a_permanencia():
+    eventos = simular_carros(estado_padrao(), [(CARRO_A, 600), (None, 20), (CARRO_A, 580), (None, 31)])
+    assert [e.status for e in eventos] == [OCUPADA, LIVRE]
+    assert round(eventos[1].permanencia_s) == 1200
+
+
+def test_rf07_obstrucao_breve_na_volta_nao_conta_como_troca():
+    # algo diferente aparece por 1 s depois da falha (um carro passando na frente) e o mesmo carro continua lá
+    eventos = simular_carros(estado_padrao(), [(CARRO_A, 600), (None, 20), (CARRO_B, 1), (CARRO_A, 100)])
+    assert [e.status for e in eventos] == [OCUPADA]
+
+
+def test_rf05_troca_rapida_nao_gera_alerta_de_limite_falso():
+    # dois carros de 100 s cada, com limite de 120 s: nenhum dos dois estourou
+    eventos = simular_carros(estado_padrao(limite_s=120), [(CARRO_A, 100), (None, 20), (CARRO_B, 100)])
+    assert [e.status for e in eventos] == [OCUPADA, LIVRE, OCUPADA]
+
+
+def test_rf07_monitor_compara_o_veiculo_mais_proximo_do_centro_da_vaga():
+    monitor = MonitorVagas([nova_vaga()], segundos_para_ocupar=0, presenca_minima=1.0,
+                           segundos_para_liberar=30, limite_s=7200)
+    monitor.atualizar([(95, 95), (50, 50)], 0, [CARRO_B, CARRO_A])
+    assert monitor.atualizar([], 1) == []
+    assert monitor.atualizar([], 8) == []
+    assert monitor.atualizar([(50, 50)], 11, [CARRO_B]) == []  # em verificacao
+    assert [e.status for e in monitor.atualizar([(50, 50)], 16, [CARRO_B])] == [LIVRE]
+
+
+def test_assinatura_ignora_a_luz_e_distingue_outro_carro():
+    gerador = np.random.default_rng(0)
+    carro, outro = (gerador.integers(0, 200, (60, 100, 3), dtype=np.uint8) for _ in range(2))
+    a = assinatura(carro, 0, 0, 100, 60)
+    assert semelhanca(a, assinatura(carro + 40, 0, 0, 100, 60)) > 0.99
+    assert semelhanca(a, assinatura(outro, 0, 0, 100, 60)) < 0.5
+    assert assinatura(carro, 200, 200, 300, 260) is None

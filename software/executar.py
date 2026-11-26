@@ -16,6 +16,7 @@ import cv2
 import pandas as pd
 
 from software.demarcacao.vagas import carregar_vagas
+from software.deteccao.aparencia import assinatura
 from software.deteccao.detector import Detector
 from software.deteccao.estado import MonitorVagas
 from software.deteccao.fonte import abrir_fonte, ler_quadros
@@ -48,6 +49,8 @@ def main():
         presenca_minima=p["presenca_minima"],
         segundos_para_liberar=p["segundos_para_liberar"],
         limite_s=p["limite_permanencia_min"] * 60,
+        semelhanca_minima=p["semelhanca_mesmo_carro"],
+        segundos_verificar_troca=p["segundos_verificar_troca"],
     )
     print("Carregando o modelo...")
     detector = Detector(p["modelo"], p["confianca_minima"], p["classes_veiculo"], p["tamanho_entrada"])
@@ -68,8 +71,11 @@ def main():
     try:
         for quadro, t in ler_quadros(captura, eh_arquivo, p["taxa_processamento_fps"]):
             antes = time.perf_counter()
-            pontos = [d.ponto_referencia for d in detector.detectar(quadro)]
-            for evento in monitor.atualizar(pontos, t):
+            deteccoes = detector.detectar(quadro)
+            pontos = [d.ponto_referencia for d in deteccoes]
+            # calculadas antes do painel, que desenha sobre o quadro
+            aparencias = [assinatura(quadro, d.x1, d.y1, d.x2, d.y2) for d in deteccoes]
+            for evento in monitor.atualizar(pontos, t, aparencias):
                 registro.mudanca(evento)
                 print(f"[{inicio + timedelta(seconds=evento.t):%H:%M:%S}] vaga {evento.vaga.id}: {evento.status}")
             quadros_processados += 1

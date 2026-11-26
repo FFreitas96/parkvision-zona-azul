@@ -12,6 +12,8 @@
   "segundos_para_ocupar": 60,
   "presenca_minima": 0.8,
   "segundos_para_liberar": 30,
+  "semelhanca_mesmo_carro": 0.6,
+  "segundos_verificar_troca": 5,
   "limite_permanencia_min": 120,
   "largura_exibicao": 1280,
   "pasta_eventos": "data"

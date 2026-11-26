@@ -229,3 +229,22 @@ Vídeo: Pexels 16796860 (licença Pexels). Rua com carros estacionados junto à 
 O sistema completo rodou a 6,4 FPS sem janela. Os carros que passaram na frente não fizeram o detector perder nenhum carro estacionado, e o ponto de referência de nenhum deles caiu dentro de uma vaga. Em 21 quadros, uma vaga recebeu um segundo ponto de detecções fracas (confiança de 0,20 a 0,37): a frente do carro vizinho, uma bicicleta classificada como moto e um objeto pequeno. Numa vaga vazia, isso ficaria muito abaixo dos 80% de presença que o filtro exige.
 
 **Conclusão.** Na cena mais parecida com a Zona Azul, a configuração padrão acertou todas as vagas, o que confirma a decisão de mantê-la. Este vídeo não tem chegadas nem saídas, nem vagas vazias; a troca de estado só foi testada no vídeo do drone, e deve ser conferida no vídeo real.
+
+## 25/11/2026: troca rápida de carro na mesma vaga
+
+**Problema 8: duas permanências fundidas em uma.** Se um carro saía e outro entrava antes dos 30 s de `segundos_para_liberar`, o sistema tratava a ausência como falha de detecção. Numa simulação, dois carros de cerca de 600 s viraram uma permanência de 1.200 s, o que poderia gerar alerta falso de mais de 2 horas.
+
+**Solução.** Depois de pelo menos 5 s vazia, o veículo que volta é comparado com o que estava na vaga: correlação entre miniaturas em tons de cinza do miolo da caixa (`software/deteccao/aparencia.py`), pela mediana de 5 s. Abaixo de `semelhanca_mesmo_carro`, a permanência anterior é encerrada no instante em que a vaga esvaziou. A miniatura fica só na memória (RNF06).
+
+**Escolha da medida** (CNRPark-EXT, 2.493 pares do mesmo carro e 419 trocas, fotos com 30 minutos de intervalo): tons de cinza 24x24 teve AUC 0,955, cor 12x12 teve 0,955 e histograma HSV, 0,789.
+
+| Limiar | Trocas percebidas | Mesmo carro visto como outro |
+| --- | --- | --- |
+| 0,4 | 40,8% | 2,1% |
+| 0,5 | 54,9% | 3,0% |
+| **0,6** | **70,6%** | **5,0%** |
+| 0,7 | 85,4% | 8,4% |
+
+Em intervalos curtos o mesmo carro varia menos: abaixo de 0,6 em 1,1% (Pexels 16796860) e 1,6% (VIRAT 0500) das comparações de um quadro. No vídeo do Pexels, com falha de 15 s simulada, nenhum de 12 casos do mesmo carro foi separado, e 24 de 36 trocas simuladas (com a imagem do carro de outra vaga) foram percebidas.
+
+**Limites.** Cerca de 3 em cada 10 trocas ainda passam (carros parecidos). Uma troca com menos de 5 s vazia não é verificada. Falta confirmar com uma troca real no vídeo do trecho, inclusive com mudança de luz e sombra.
