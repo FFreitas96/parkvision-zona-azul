@@ -258,3 +258,7 @@ Em intervalos curtos o mesmo carro varia menos: abaixo de 0,6 em 1,1% (Pexels 16
 ## 25/11/2026: medição da permanência e reconexão da câmera
 
 **Permanência (RF07).** O `validacao.py` só comparava livre ou ocupada. O novo comando `permanencia` compara carros cronometrados à mão com as permanências do CSV: encontradas, perdidas, a mais e erro da entrada, da saída e da duração (meta: erro médio de até 2 minutos). Ainda não há medição real, só testes com sessão simulada.
+
+**Problema 10: a queda da câmera encerrava a sessão.** Uma leitura que falhava terminava o programa, arriscado num piloto de horas. **Solução:** ao vivo, a câmera é reaberta até voltar, e a janela continua respondendo. Testado com uma câmera HTTP simulada, fora do ar por 10 s; falta testar com o celular e a webcam reais.
+
+**Durante a queda nada é visto.** Um intervalo sem quadros conta como ausência na comparação de aparência (uma troca de carro é percebida na volta) e zera a janela de ocupação. A permanência de quem continuou na vaga inclui a queda. Se o carro saiu durante a queda e a vaga voltou vazia, a saída é registrada no momento da volta, ou seja, com atraso.

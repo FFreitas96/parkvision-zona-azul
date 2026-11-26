@@ -138,6 +138,8 @@ def test_rf07_monitor_compara_o_veiculo_mais_proximo_do_centro_da_vaga():
     assert monitor.atualizar([], 1) == []
     assert monitor.atualizar([], 8) == []
     assert monitor.atualizar([(50, 50)], 11, [CARRO_B]) == []  # em verificacao
+    for t in (12, 13, 14, 15):
+        assert monitor.atualizar([(50, 50)], t, [CARRO_B]) == []
     assert [e.status for e in monitor.atualizar([(50, 50)], 16, [CARRO_B])] == [LIVRE]
 
 
@@ -148,3 +150,20 @@ def test_assinatura_ignora_a_luz_e_distingue_outro_carro():
     assert semelhanca(a, assinatura(carro + 40, 0, 0, 100, 60)) > 0.99
     assert semelhanca(a, assinatura(outro, 0, 0, 100, 60)) < 0.5
     assert assinatura(carro, 200, 200, 300, 260) is None
+
+
+def test_rf07_troca_durante_queda_de_sinal_tambem_e_percebida():
+    estado = estado_padrao()
+    simular(estado, [(False, 0)])
+    for t in range(0, 101):
+        estado.atualizar(True, float(t), CARRO_A)
+    # sem nenhum quadro entre 100 s e 400 s; na volta há outro carro na vaga
+    eventos = [e for t in range(400, 411) if (e := estado.atualizar(True, float(t), CARRO_B))]
+    assert [(e.status, e.t, e.permanencia_s) for e in eventos] == [(LIVRE, 100, 100)]
+
+
+def test_rf04_queda_de_sinal_nao_confirma_ocupacao_sozinha():
+    estado = estado_padrao()
+    estado.atualizar(True, 0.0)  # um carro passando antes da queda
+    assert estado.atualizar(True, 300.0) is None  # outro passando depois
+    assert estado.status == LIVRE

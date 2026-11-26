@@ -14,6 +14,9 @@ Troca rápida de carro: se a vaga volta a ter veículo antes de ser liberada, ma
 depois de `segundos_verificar_troca` vazia, a aparência é comparada pelos mesmos
 `segundos_verificar_troca`. Se for outro carro, a permanência anterior é
 encerrada no instante em que a vaga esvaziou e a nova começa na volta.
+
+Queda de sinal: um intervalo sem quadros conta como ausência para a comparação
+de aparência, e a janela de ocupação recomeça do zero.
 """
 
 from collections import deque
@@ -52,6 +55,7 @@ class EstadoVaga:
         self.status = LIVRE
         self._referencia: np.ndarray | None = None  # aparência do carro estacionado
         self._saiu_em = 0.0
+        self._visto_em = 0.0  # último quadro com veículo numa vaga ocupada ou em confirmação
         self._volta: list[tuple[float, bool, np.ndarray | None]] | None = None  # amostras em verificação
         self.inicio_ocupacao: float | None = None
         self._janela: deque[tuple[float, bool]] = deque()
@@ -61,14 +65,19 @@ class EstadoVaga:
         return 0.0 if self.inicio_ocupacao is None else t - self.inicio_ocupacao
 
     def atualizar(self, tem_veiculo: bool, t: float, aparencia: np.ndarray | None = None) -> Evento | None:
+        ausente_ha = t - self._visto_em  # conta também o tempo sem nenhum quadro
+        visto_em = self._visto_em
+        if tem_veiculo:
+            self._visto_em = t
+
         if self.status == LIVRE:
             self._aprender(aparencia)
             return self._confirmar_ocupacao(tem_veiculo, t)
 
-        ausente_ha = 0.0 if self._vazia_desde is None else t - self._vazia_desde
         if (tem_veiculo and aparencia is not None and self._referencia is not None
                 and ausente_ha >= self.segundos_verificar_troca):
-            self._saiu_em, self._volta = self._vazia_desde, []
+            self._saiu_em = visto_em if self._vazia_desde is None else self._vazia_desde
+            self._volta = []
         if self._volta is not None:
             self._volta.append((t, tem_veiculo, aparencia))
 
@@ -121,6 +130,8 @@ class EstadoVaga:
 
     def _confirmar_ocupacao(self, tem_veiculo: bool, t: float) -> Evento | None:
         janela = self._janela
+        if janela and t - janela[-1][0] >= self.segundos_verificar_troca:
+            janela.clear()  # ficou sem quadros: o que havia antes não confirma nada
         janela.append((t, tem_veiculo))
         # mantém a menor janela que ainda cobre `segundos_para_ocupar`
         while len(janela) > 1 and t - janela[1][0] >= self.segundos_para_ocupar:

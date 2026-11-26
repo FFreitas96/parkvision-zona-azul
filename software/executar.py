@@ -69,7 +69,11 @@ def main():
     relogio_inicio = time.perf_counter()
     ultimo_progresso = 0.0
     try:
-        for quadro, t in ler_quadros(captura, eh_arquivo, p["taxa_processamento_fps"]):
+        for quadro, t in ler_quadros(captura, eh_arquivo, p["taxa_processamento_fps"], args.fonte):
+            if quadro is None:  # câmera sem sinal: só mantém a janela respondendo
+                if not args.sem_janela and cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                    break
+                continue
             antes = time.perf_counter()
             deteccoes = detector.detectar(quadro)
             pontos = [d.ponto_referencia for d in deteccoes]

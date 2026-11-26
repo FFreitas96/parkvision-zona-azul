@@ -75,3 +75,46 @@ def test_rf02_ao_vivo_entrega_o_quadro_mais_novo_mesmo_com_processamento_lento()
 def test_rf02_ao_vivo_termina_quando_a_camera_para():
     quadros = [numero for numero, _ in ler_quadros(CameraComFila(total=5), False, taxa_fps=0)]
     assert quadros and quadros[-1] == 4
+
+
+class CameraQueCai:
+    """Entrega 3 quadros, perde o sinal e volta a entregar depois de reaberta."""
+
+    def __init__(self, tentativas_falhas=2):
+        self.quadros, self.n, self.falhas = [1, 2, 3], 0, tentativas_falhas
+
+    def read(self):
+        time.sleep(0.01)
+        if not self.quadros:
+            return False, None
+        return True, self.quadros.pop(0)
+
+    def release(self):
+        pass
+
+    def open(self, alvo):
+        assert alvo == 0  # a webcam "0" é reaberta pelo índice
+        if self.falhas:
+            self.falhas -= 1
+            return False
+        self.quadros = [4, 5, 6]
+        return True
+
+
+def test_rf02_reconecta_quando_a_camera_cai(monkeypatch):
+    monkeypatch.setattr(fonte, "ESPERA_RECONEXAO_S", 0.01)
+    lidos = []
+    for numero, _ in ler_quadros(CameraQueCai(), False, taxa_fps=0, fonte="0"):
+        lidos.append(numero)
+        if numero == 6:
+            break
+    assert lidos[-1] == 6
+
+
+def test_rf02_sem_quadro_avisa_quem_chama_para_a_janela_nao_travar(monkeypatch):
+    monkeypatch.setattr(fonte, "ESPERA_RECONEXAO_S", 0.01)
+    monkeypatch.setattr(fonte, "AVISO_SEM_QUADRO_S", 0.05)
+    quadros = ler_quadros(CameraQueCai(tentativas_falhas=10**6), False, taxa_fps=0, fonte="0")
+    recebidos = [next(quadros)[0] for _ in range(6)]
+    quadros.close()
+    assert recebidos[-1] is None

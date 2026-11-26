@@ -97,6 +97,8 @@ python -m software.executar --fonte http://192.168.0.10:8080/video
 python -m software.executar --fonte videos\sessao_A.mp4 --inicio "2026-11-03 09:00:00" --sem-janela
 ```
 
+Se a webcam ou o celular cair, o sistema tenta reconectar até o sinal voltar (`q` ou Ctrl+C encerra). O que aconteceu na vaga durante a queda não é visto.
+
 No painel, `p` pausa e `q` encerra. Ao fim, o sistema grava `data/eventos_<data>.csv` e `data/resumo_<data>.csv` e mostra o resumo e a média de FPS. O resumo também pode ser refeito a qualquer momento com `python -m software.metricas.resumo data\eventos_<data>.csv`.
 
 **3. Validar contra a contagem manual:**

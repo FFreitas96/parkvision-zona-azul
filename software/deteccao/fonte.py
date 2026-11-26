@@ -10,6 +10,12 @@ import numpy as np
 
 DICA_LEITURA = ("Vídeos gravados com HDR no celular costumam abrir sem decodificar: grave com o "
                 "HDR desligado, em 1080p, ou converta o vídeo para um formato padrão.")
+ESPERA_RECONEXAO_S = 2.0  # intervalo entre as tentativas de reabrir a câmera
+AVISO_SEM_QUADRO_S = 1.0  # sem quadro novo por esse tempo, quem chama recebe (None, t)
+
+
+def _alvo(fonte: str) -> int | str:
+    return int(fonte) if fonte.isdigit() else fonte
 
 
 def abrir_fonte(fonte: str) -> tuple[cv2.VideoCapture, bool]:
@@ -17,7 +23,7 @@ def abrir_fonte(fonte: str) -> tuple[cv2.VideoCapture, bool]:
     (ex.: http://192.168.0.10:8080/video do app IP Webcam). Retorna a captura e
     se a fonte é um arquivo gravado."""
     eh_arquivo = Path(fonte).is_file()
-    captura = cv2.VideoCapture(int(fonte) if fonte.isdigit() else fonte)
+    captura = cv2.VideoCapture(_alvo(fonte))
     if not captura.isOpened():
         raise RuntimeError(f"Não foi possível abrir a fonte de vídeo: {fonte}")
     if eh_arquivo:
@@ -29,12 +35,16 @@ def abrir_fonte(fonte: str) -> tuple[cv2.VideoCapture, bool]:
     return captura, eh_arquivo
 
 
-def ler_quadros(captura: cv2.VideoCapture, eh_arquivo: bool, taxa_fps: float) -> Iterator[tuple[np.ndarray, float]]:
+def ler_quadros(captura: cv2.VideoCapture, eh_arquivo: bool, taxa_fps: float,
+                fonte: str | None = None) -> Iterator[tuple[np.ndarray | None, float]]:
     """Gera (quadro, t) na taxa configurada (0 = todos os quadros).
 
     Em arquivo, t vem da posição no vídeo, então os tempos ficam corretos mesmo
     que o processamento seja mais rápido ou mais lento que o tempo real. Ao
-    vivo, t é o relógio desde o início da sessão."""
+    vivo, t é o relógio desde o início da sessão.
+
+    Ao vivo, informando `fonte`, a câmera que cai é reaberta até voltar. Enquanto
+    não há quadro novo, é gerado (None, t), para quem chama continuar respondendo."""
     if eh_arquivo:
         fps_video = captura.get(cv2.CAP_PROP_FPS) or 30.0
         passo = max(1, round(fps_video / taxa_fps)) if taxa_fps else 1
@@ -49,10 +59,11 @@ def ler_quadros(captura: cv2.VideoCapture, eh_arquivo: bool, taxa_fps: float) ->
                     return
             indice += passo
     else:
-        yield from _ler_ao_vivo(captura, 1 / taxa_fps if taxa_fps else 0.0)
+        yield from _ler_ao_vivo(captura, 1 / taxa_fps if taxa_fps else 0.0, fonte)
 
 
-def _ler_ao_vivo(captura: cv2.VideoCapture, intervalo: float) -> Iterator[tuple[np.ndarray, float]]:
+def _ler_ao_vivo(captura: cv2.VideoCapture, intervalo: float,
+                 fonte: str | None) -> Iterator[tuple[np.ndarray | None, float]]:
     """Lê a câmera sem parar numa thread e entrega só o quadro mais novo. Sem isso,
     quando a detecção é mais lenta que a câmera, os quadros se acumulam na fila e o
     atraso cresce durante a sessão inteira."""
@@ -62,15 +73,28 @@ def _ler_ao_vivo(captura: cv2.VideoCapture, intervalo: float) -> Iterator[tuple[
 
     def ler():
         nonlocal mais_novo, terminou
-        ok = True
-        while ok and not parar.is_set():
+        sem_sinal = False
+        while not parar.is_set():
             ok, quadro = captura.read()
-            with novidade:
-                if ok:
+            if ok:
+                if sem_sinal:
+                    print("Sinal da câmera recuperado.")
+                    sem_sinal = False
+                with novidade:
                     mais_novo = quadro
-                else:
+                    novidade.notify()
+            elif fonte is None:
+                with novidade:
                     terminou = True
-                novidade.notify()
+                    novidade.notify()
+                return
+            else:
+                if not sem_sinal:
+                    print("Sem sinal da câmera, reconectando... (q ou Ctrl+C encerra)")
+                    sem_sinal = True
+                captura.release()
+                while not parar.wait(ESPERA_RECONEXAO_S) and not captura.open(_alvo(fonte)):
+                    pass
 
     leitor = threading.Thread(target=ler, daemon=True)
     leitor.start()
@@ -79,15 +103,20 @@ def _ler_ao_vivo(captura: cv2.VideoCapture, intervalo: float) -> Iterator[tuple[
     try:
         while True:
             time.sleep(max(0.0, ultimo + intervalo - (time.monotonic() - inicio)))
+            limite = time.monotonic() + AVISO_SEM_QUADRO_S
             with novidade:
                 # espera em fatias, para o Ctrl+C funcionar no Windows
-                while mais_novo is None and not terminou:
-                    novidade.wait(0.5)
+                while mais_novo is None and not terminou and time.monotonic() < limite:
+                    novidade.wait(min(0.5, AVISO_SEM_QUADRO_S))
                 quadro, mais_novo = mais_novo, None
-            if quadro is None:
+            if quadro is None and terminou:
                 return
-            ultimo = time.monotonic() - inicio
-            yield quadro, ultimo
+            t = time.monotonic() - inicio
+            if quadro is not None:
+                ultimo = t
+            yield quadro, t
     finally:
         parar.set()
-        leitor.join(timeout=5)  # a captura só pode ser liberada depois que a leitura parar
+        # a captura só pode ser liberada depois que a leitura parar. Abrir ou ler uma
+        # câmera de rede fora do ar pode demorar cerca de 30 s para desistir
+        leitor.join(timeout=35)
