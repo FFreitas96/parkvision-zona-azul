@@ -248,3 +248,9 @@ O sistema completo rodou a 6,4 FPS sem janela. Os carros que passaram na frente 
 Em intervalos curtos o mesmo carro varia menos: abaixo de 0,6 em 1,1% (Pexels 16796860) e 1,6% (VIRAT 0500) das comparações de um quadro. No vídeo do Pexels, com falha de 15 s simulada, nenhum de 12 casos do mesmo carro foi separado, e 24 de 36 trocas simuladas (com a imagem do carro de outra vaga) foram percebidas.
 
 **Limites.** Cerca de 3 em cada 10 trocas ainda passam (carros parecidos). Uma troca com menos de 5 s vazia não é verificada. Falta confirmar com uma troca real no vídeo do trecho, inclusive com mudança de luz e sombra.
+
+## 25/11/2026: atraso acumulado na câmera ao vivo
+
+**Problema 9: o painel ficava cada vez mais atrasado.** Com a detecção (cerca de 5 quadros por segundo) mais lenta que a câmera (30), os quadros não lidos se acumulavam na fila. Numa câmera HTTP simulada (MJPEG que guarda a fila), o atraso chegou a 25,5 s depois de 30 s de sessão. Os horários gravados no CSV ficariam errados do mesmo modo.
+
+**Solução.** Ao vivo, uma thread lê a câmera sem parar e só o quadro mais novo é processado (`software/deteccao/fonte.py`). Na mesma simulação, o atraso ficou estável, em cerca de 0,1 s. Falta confirmar com o celular e a webcam reais (RF02).
