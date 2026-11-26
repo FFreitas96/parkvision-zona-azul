@@ -35,7 +35,7 @@ câmera ──> captura (OpenCV) ──> detecção (YOLOv8n) ──> regras de 
 | `software/painel/` | cores das vagas, contador de vagas livres e alertas | RF05, RF06 |
 | `software/metricas/registro.py` | CSV de eventos | RF08 |
 | `software/metricas/resumo.py` | ocupação e permanência média por vaga | RF09 |
-| `software/metricas/validacao.py` | planilha de contagem manual e métricas de acerto | RNF04 |
+| `software/metricas/validacao.py` | planilha de contagem manual, métricas de acerto e erro da permanência | RF07, RNF04 |
 | `software/metricas/cnrpark.py` | acerto por vaga no dataset público CNRPark-EXT, por câmera e por clima | RNF04 |
 | `software/executar.py` | programa principal | |
 
@@ -109,6 +109,20 @@ python -m software.metricas.validacao comparar data\eventos_<data>.csv data\cont
 ```
 
 Mostra acerto, precisão e revocação da classe "ocupada" e a matriz de confusão, e salva a comparação linha a linha.
+
+**4. Validar a permanência (RF07):** o comando `modelo` acima também cria `data/permanencias_manual_<data>.csv`. Cronometre pelo menos 5 carros, uma linha por carro, com o tempo do vídeo como H:MM:SS e a saída vazia se o carro ainda estava lá no fim:
+
+```
+vaga,entrada,saida
+V01,0:02:10,0:14:35
+V03,0:05:00,
+```
+
+```powershell
+python -m software.metricas.validacao permanencia data\eventos_<data>.csv data\permanencias_manual_<data>.csv
+```
+
+Mostra quantas permanências o sistema encontrou, perdeu ou criou a mais e o erro médio da duração (meta: até 2 minutos). Duas permanências fundidas aparecem como uma encontrada, com erro grande, e uma perdida.
 
 **Testes automatizados:** `python -m pytest`
 

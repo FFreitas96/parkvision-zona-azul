@@ -254,3 +254,7 @@ Em intervalos curtos o mesmo carro varia menos: abaixo de 0,6 em 1,1% (Pexels 16
 **Problema 9: o painel ficava cada vez mais atrasado.** Com a detecção (cerca de 5 quadros por segundo) mais lenta que a câmera (30), os quadros não lidos se acumulavam na fila. Numa câmera HTTP simulada (MJPEG que guarda a fila), o atraso chegou a 25,5 s depois de 30 s de sessão. Os horários gravados no CSV ficariam errados do mesmo modo.
 
 **Solução.** Ao vivo, uma thread lê a câmera sem parar e só o quadro mais novo é processado (`software/deteccao/fonte.py`). Na mesma simulação, o atraso ficou estável, em cerca de 0,1 s. Falta confirmar com o celular e a webcam reais (RF02).
+
+## 25/11/2026: medição da permanência e reconexão da câmera
+
+**Permanência (RF07).** O `validacao.py` só comparava livre ou ocupada. O novo comando `permanencia` compara carros cronometrados à mão com as permanências do CSV: encontradas, perdidas, a mais e erro da entrada, da saída e da duração (meta: erro médio de até 2 minutos). Ainda não há medição real, só testes com sessão simulada.

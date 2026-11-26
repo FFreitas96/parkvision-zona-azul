@@ -1,12 +1,14 @@
 from datetime import datetime
 
 import pandas as pd
+import pytest
 
 from software.demarcacao.vagas import Vaga
 from software.deteccao.estado import MonitorVagas
 from software.metricas.registro import RegistroCSV
 from software.metricas.resumo import gerar_resumo
-from software.metricas.validacao import calcular_metricas, gerar_modelo, status_do_sistema
+from software.metricas.validacao import (calcular_metricas, comparar_permanencias, gerar_modelo,
+                                        ler_permanencias_manual, resumir_permanencias, status_do_sistema)
 
 
 def sessao_simulada(tmp_path):
@@ -67,3 +69,41 @@ def test_validacao_contra_contagem_manual(tmp_path):
     assert m["fn"] == 1 and m["fp"] == 0
     assert abs(m["acerto"] - 35 / 36) < 1e-9
     assert m["precisao_ocupada"] == 1.0
+
+
+def manual_permanencias(*linhas):
+    return pd.DataFrame(linhas, columns=["vaga", "entrada", "saida"])
+
+
+def test_rf07_compara_permanencias_cronometradas_a_mao(tmp_path):
+    eventos, _ = sessao_simulada(tmp_path)  # V01 de 600 s a 1800 s, V02 de 0 s até o fim (3600 s)
+    manual = manual_permanencias(("V01", "00:10:30", "00:29:00"), ("V02", "0:00:00", ""), ("V03", "0:05:00", "0:06:00"))
+    tabela = comparar_permanencias(eventos, manual)
+    r = resumir_permanencias(tabela)
+    assert (r["cronometradas"], r["encontradas"], r["perdidas"], r["a_mais"]) == (3, 2, 1, 0)
+    assert r["erro_medio_s"] == 45  # V01 errou 90 s, V02 nada
+    v01 = tabela[tabela["vaga"] == "V01"].iloc[0]
+    assert (v01["erro_entrada_s"], v01["erro_saida_s"], v01["erro_duracao_s"]) == (-30, 60, 90)
+
+
+def test_rf07_permanencias_fundidas_aparecem_como_uma_perdida(tmp_path):
+    eventos, _ = sessao_simulada(tmp_path)
+    manual = manual_permanencias(("V02", "00:00:00", "00:30:00"), ("V02", "00:30:20", ""),
+                                 ("V01", "00:10:00", "00:30:00"))
+    r = resumir_permanencias(comparar_permanencias(eventos, manual))
+    assert (r["encontradas"], r["perdidas"], r["a_mais"]) == (2, 1, 0)
+
+
+def test_rf07_permanencia_que_ninguem_cronometrou_nao_entra_no_erro(tmp_path):
+    eventos, _ = sessao_simulada(tmp_path)
+    r = resumir_permanencias(comparar_permanencias(eventos, manual_permanencias(("V01", "00:10:00", "00:30:00"))))
+    assert (r["encontradas"], r["a_mais"], r["erro_medio_s"]) == (1, 1, 0)
+
+
+def test_rf07_le_planilha_salva_pelo_excel_e_rejeita_horario_ambiguo(tmp_path):
+    caminho = tmp_path / "manual.csv"
+    caminho.write_text("vaga;entrada;saida\nV01;00:10:00;\n", encoding="utf-8-sig")
+    assert ler_permanencias_manual(caminho).to_dict("records") == [{"vaga": "V01", "entrada": "00:10:00", "saida": ""}]
+    eventos, _ = sessao_simulada(tmp_path)
+    with pytest.raises(ValueError, match="H:MM:SS"):
+        comparar_permanencias(eventos, manual_permanencias(("V01", "10:00", "")))
