@@ -10,7 +10,10 @@ Controles:
   clique esquerdo        adiciona um ponto ao polígono atual
   clique direito, Enter  fecha a vaga (mínimo de 3 pontos)
   t                      alterna o tipo da próxima vaga (carro ou moto)
-  z                      desfaz o último ponto; sem pontos, apaga a última vaga
+  número e d             divide a fileira em N vagas: marque os 4 cantos em volta
+                         dela (os 2 primeiros no lado onde as vagas se repetem),
+                         digite N e aperte d
+  z                     desfaz o último ponto; sem pontos, apaga a última vaga
   s                      salva o JSON
   q, Esc                 sai (com alterações não salvas, pede para apertar de novo)
 """
@@ -22,7 +25,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from software.demarcacao.vagas import TIPOS_VAGA, Vaga, carregar_vagas, salvar_vagas
+from software.demarcacao.vagas import TIPOS_VAGA, Vaga, carregar_vagas, dividir_fileira, salvar_vagas
 from software.deteccao.detector import Detector
 from software.deteccao.fonte import DICA_LEITURA
 from software.painel.painel import CORES
@@ -77,6 +80,7 @@ def main():
     pontos: list[tuple[int, int]] = []
     tipo = TIPOS_VAGA[0]
     alterado = False
+    numero = ""  # dígitos de N para dividir uma fileira
     mensagem = (f"{len(vagas)} vagas carregadas de {args.saida}" if vagas else "Clique para marcar os cantos da vaga")
     mensagem += f" | {len(referencias)} veículos: o polígono deve cobrir o ponto amarelo"
 
@@ -90,6 +94,19 @@ def main():
         pontos = []
         alterado = True
         mensagem = f"Vaga {vaga.id} ({vaga.tipo}) criada"
+
+    def dividir(n):
+        nonlocal pontos, mensagem, alterado
+        try:
+            partes = dividir_fileira(pontos, n)
+        except ValueError as erro:
+            mensagem = str(erro)
+            return
+        for parte in partes:
+            vagas.append(Vaga(proximo_id(vagas), tipo, parte))
+        pontos = []
+        alterado = True
+        mensagem = f"{n} vagas ({tipo}) criadas"
 
     def ao_clicar(evento, x, y, _flags, _param):
         if evento == cv2.EVENT_LBUTTONDOWN:
@@ -115,7 +132,7 @@ def main():
             for p in pontos:
                 cv2.circle(tela, p, 4, (255, 255, 255), -1)
         textos.append((f"Tipo da próxima vaga: {tipo} (t alterna) | Enter/botão direito fecha | "
-                       f"z desfaz | s salva | q sai", (10, 10), tam, (255, 255, 255), (40, 40, 40)))
+                       f"N+d divide | z desfaz | s salva | q sai", (10, 10), tam, (255, 255, 255), (40, 40, 40)))
         textos.append((mensagem, (10, 20 + tam * 2), tam, (255, 255, 255), (40, 40, 40)))
         escrever(tela, textos)
         if escala < 1:
@@ -128,6 +145,14 @@ def main():
                 break
             mensagem = "Alterações não salvas: s salva, q de novo sai sem salvar"
             continue
+        if ord("0") <= tecla <= ord("9"):
+            numero += chr(tecla)
+            mensagem = f"Dividir em {numero} vagas: aperte d"
+        elif tecla == ord("d"):
+            dividir(int(numero or 0))
+            numero = ""
+        elif tecla != 255:  # 255 = nenhuma tecla; qualquer outra descarta o número digitado
+            numero = ""
         if tecla == 13:
             fechar_vaga()
         elif tecla == ord("t"):

@@ -80,6 +80,8 @@ python -m software.demarcacao.demarcar --fonte videos\sessao_A.mp4 --segundo 30
 
 Clique nos cantos de cada vaga, feche com Enter ou botão direito, use `t` para alternar entre carro e moto, `z` para desfazer e `s` para salvar em `config/vagas.json`. Os pontos amarelos são os pontos de referência dos veículos detectados no quadro: desenhe cada polígono cobrindo o ponto amarelo do veículo estacionado na vaga, ou a vaga não será marcada como ocupada. Se a resolução do vídeo mudar depois, os polígonos são reescalados automaticamente.
 
+Para uma fileira de vagas iguais (comum em estacionamentos), clique nos 4 cantos em volta da fileira inteira, os 2 primeiros no lado onde as vagas se repetem, digite a quantidade e aperte `d`. A divisão respeita a perspectiva da câmera. Confira se cada polígono cobre o ponto amarelo.
+
 **2. Monitorar:**
 
 ```powershell

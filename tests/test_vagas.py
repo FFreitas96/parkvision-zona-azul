@@ -1,6 +1,6 @@
 import pytest
 
-from software.demarcacao.vagas import Vaga, carregar_vagas, salvar_vagas
+from software.demarcacao.vagas import Vaga, carregar_vagas, dividir_fileira, salvar_vagas
 
 
 def criar_vagas(n=15):
@@ -42,3 +42,27 @@ def test_rejeita_ids_repetidos(tmp_path):
     salvar_vagas(caminho, [v, v], 10, 10)
     with pytest.raises(ValueError):
         carregar_vagas(caminho)
+
+
+def test_dividir_fileira_de_frente_gera_vagas_iguais_na_ordem_dos_cliques():
+    vagas = dividir_fileira([(0, 0), (300, 0), (300, 100), (0, 100)], 3)
+    assert vagas == [[(0, 0), (100, 0), (100, 100), (0, 100)],
+                     [(100, 0), (200, 0), (200, 100), (100, 100)],
+                     [(200, 0), (300, 0), (300, 100), (200, 100)]]
+
+
+def test_dividir_fileira_em_perspectiva_encurta_as_vagas_mais_distantes():
+    # trapézio: o lado esquerdo (perto da câmera) é o dobro do direito (longe)
+    primeira, segunda = dividir_fileira([(0, 0), (300, 50), (300, 150), (0, 200)], 2)
+    assert primeira[1] == segunda[0] == (200, 33)
+    assert primeira[2] == segunda[3] == (200, 167)
+
+
+@pytest.mark.parametrize("cantos, n", [
+    ([(0, 0), (300, 0), (300, 100)], 3),             # faltam cantos
+    ([(0, 0), (300, 100), (300, 0), (0, 100)], 3),   # cantos cruzados
+    ([(0, 0), (300, 0), (300, 100), (0, 100)], 1),   # nada a dividir
+])
+def test_dividir_fileira_rejeita_entrada_invalida(cantos, n):
+    with pytest.raises(ValueError):
+        dividir_fileira(cantos, n)

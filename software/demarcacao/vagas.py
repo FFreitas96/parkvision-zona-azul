@@ -38,6 +38,23 @@ class Vaga:
         return int(x), int(y)
 
 
+def dividir_fileira(cantos: list[tuple[int, int]], n: int) -> list[list[tuple[int, int]]]:
+    """Divide uma fileira, dada pelos 4 cantos em volta dela, em n vagas iguais no
+    chão. As divisões seguem o lado do 1º ao 2º canto e respeitam a perspectiva."""
+    if len(cantos) != 4:
+        raise ValueError("Para dividir, marque exatamente 4 cantos")
+    if n < 2:
+        raise ValueError("Para dividir, use 2 vagas ou mais")
+    quadrilatero = np.array(cantos, dtype=np.float32)
+    if not cv2.isContourConvex(quadrilatero):
+        raise ValueError("Marque os cantos em volta da fileira, sem cruzar os lados")
+    retangulo = np.array([(0, 0), (1, 0), (1, 1), (0, 1)], dtype=np.float32)
+    matriz = cv2.getPerspectiveTransform(retangulo, quadrilatero)
+    grade = np.array([[(i / n, lado) for i in range(n + 1)] for lado in (0, 1)], dtype=np.float32)
+    frente, fundo = np.rint(cv2.perspectiveTransform(grade, matriz)).astype(int).tolist()
+    return [[tuple(frente[i]), tuple(frente[i + 1]), tuple(fundo[i + 1]), tuple(fundo[i])] for i in range(n)]
+
+
 def salvar_vagas(caminho: str | Path, vagas: list[Vaga], largura: int, altura: int) -> None:
     dados = {
         "resolucao": [largura, altura],
