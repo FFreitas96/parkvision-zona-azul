@@ -14,3 +14,7 @@ __pycache__/
 *.mov
 *.mkv
 videos/
+
+# Saídas geradas a cada execução (recriáveis com o vídeo e a configuração)
+data/eventos_*.csv
+data/resumo_*.csv
