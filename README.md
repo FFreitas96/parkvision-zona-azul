@@ -155,6 +155,14 @@ Perfil alternativo `config/parametros.pexels.json` (`yolov8s.pt`, entrada 1920):
 
 Limitação: um veículo que já estava parado quando a sessão começou tem a permanência contada a partir do início da sessão.
 
+## Trabalho em equipe
+
+- **Vídeos fora do Git:** `videos/` e os formatos `*.mp4`, `*.avi`, `*.mov` e `*.mkv` são ignorados, por tamanho e por privacidade (RNF06). Cada integrante guarda os vídeos localmente; combinem um local compartilhado (Drive ou OneDrive) para as gravações das sessões.
+- **Modelos e saídas:** `*.pt`, `*.onnx` e os CSVs `data/eventos_*.csv` e `data/resumo_*.csv` também ficam fora. O Ultralytics baixa o modelo na primeira execução.
+- **Demarcação por vídeo:** cada vídeo tem seu arquivo `config/vagas.<nome_do_video>.json`. Versione o arquivo da gravação final junto com a contagem manual (`data/contagem_manual_*.csv`).
+- **Fluxo:** a `main` fica estável. Cada tarefa vai numa branch (`feat/...`, `fix/...`) e entra por pull request. Antes de abrir, rode `python -m pytest`.
+- **Commits:** em português, no padrão `feat:`, `fix:`, `docs:`, `chore:`.
+
 ## Situação atual
 
 | Etapa | Situação |
