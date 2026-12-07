@@ -5,8 +5,10 @@ O script roda o YOLO em cada foto, decide o estado de cada vaga com a mesma
 regra do sistema e compara com a marcação, por câmera e por clima.
 
 As vagas do dataset são quadrados sobre o corpo do carro, e não polígonos no
-chão como os da nossa demarcação. Por isso são medidos dois pontos de
-referência: a base da caixa (regra do sistema) e o centro da caixa.
+chão como os da nossa demarcação. Por isso são medidos três pontos de
+referência: a base da caixa (regra do sistema), 75% da altura e o centro da caixa.
+O centro favorece o CNRPark por causa dessa geometria; na Zona Azul, com polígonos
+no chão, o ponto deve ser escolhido nos vídeos do próprio trecho.
 
 Dataset (licença ODbL 1.0): http://cnrpark.it
 Uso: python -m software.metricas.cnrpark videos/cnrpark --tamanhos 640 1280 --confiancas 0.35 0.2
@@ -20,15 +22,18 @@ import cv2
 import pandas as pd
 
 from software.demarcacao.vagas import Vaga
+from software.deteccao.detector import ponto_na_caixa
 from software.deteccao.estado import LIVRE, MonitorVagas
 from software.metricas.validacao import calcular_metricas
 
 ESCALA = 1000 / 2592  # coordenadas das vagas estão na resolução original
 CLIMAS = {"S": "sol", "O": "nublado", "R": "chuva"}
 PASTA_CLIMA = {"S": "SUNNY", "O": "OVERCAST", "R": "RAINY"}
+# fração da altura da caixa, do topo: 1.0 é a base, 0.5 o centro (parâmetro altura_ponto_referencia)
 PONTOS = {
-    "base": lambda c: ((c[0] + c[2]) / 2, c[3]),
-    "centro": lambda c: ((c[0] + c[2]) / 2, (c[1] + c[3]) / 2),
+    "base": lambda c: ponto_na_caixa(*c[:4], altura=1.0),
+    "75%": lambda c: ponto_na_caixa(*c[:4], altura=0.75),
+    "centro": lambda c: ponto_na_caixa(*c[:4], altura=0.5),
 }
 
 

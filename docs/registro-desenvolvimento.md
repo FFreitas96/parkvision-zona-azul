@@ -262,3 +262,11 @@ Em intervalos curtos o mesmo carro varia menos: abaixo de 0,6 em 1,1% (Pexels 16
 **Problema 10: a queda da câmera encerrava a sessão.** Uma leitura que falhava terminava o programa, arriscado num piloto de horas. **Solução:** ao vivo, a câmera é reaberta até voltar, e a janela continua respondendo. Testado com uma câmera HTTP simulada, fora do ar por 10 s; falta testar com o celular e a webcam reais.
 
 **Durante a queda nada é visto.** Um intervalo sem quadros conta como ausência na comparação de aparência (uma troca de carro é percebida na volta) e zera a janela de ocupação. A permanência de quem continuou na vaga inclui a queda. Se o carro saiu durante a queda e a vaga voltou vazia, a saída é registrada no momento da volta, ou seja, com atraso.
+
+## 06/12/2026: ponto de referência configurável
+
+**Motivo.** No CNRPark-EXT (entrada 1280, confiança 0,20), o ponto na base da caixa acertou 71,0% e o centro da caixa, 91,8%. O 91,8% citado nas decisões anteriores é o do **centro**, enquanto o sistema usa a **base**. A diferença vem em parte da geometria do dataset: as vagas dele são quadrados sobre o corpo do carro, não polígonos no chão. Nos vídeos da Zona Azul (VIRAT, Pexels), com polígonos desenhados sobre o ponto amarelo, a base acertou (6 de 6 e 4 de 4).
+
+**Mudança.** O parâmetro `altura_ponto_referencia` (`parametros.json`) define o ponto da caixa como fração da altura a partir do topo: 1,0 é a base (padrão, comportamento anterior), 0,5 é o centro. O `executar`, a ferramenta de demarcação (pontos amarelos) e o `cnrpark` (agora com base, 75% e centro) usam a mesma função (`detector.ponto_na_caixa`). Mudar o parâmetro exige redesenhar as vagas sobre os novos pontos amarelos. 4 testes novos (`tests/test_detector.py`).
+
+**Pendente.** Medir base, 75% e centro no vídeo real do trecho, com a planilha de contagem manual, e fixar o valor de acordo com o acerto, a precisão e a revocação.

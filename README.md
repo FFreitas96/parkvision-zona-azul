@@ -29,7 +29,7 @@ câmera ──> captura (OpenCV) ──> detecção (YOLOv8n) ──> regras de 
 | --- | --- | --- |
 | `software/demarcacao/` | ferramenta de demarcação e leitura/gravação de `config/vagas.json` | RF01 |
 | `software/deteccao/fonte.py` | entrada de vídeo, webcam ou celular | RF02 |
-| `software/deteccao/detector.py` | YOLOv8n, ponto de referência no centro da base da caixa | RF03 |
+| `software/deteccao/detector.py` | YOLOv8n, ponto de referência na caixa, por padrão o centro da base (`altura_ponto_referencia`) | RF03 |
 | `software/deteccao/estado.py` | filtro temporal, cronômetro e limite de permanência | RF04, RF07 |
 | `software/deteccao/aparencia.py` | aparência do veículo, para perceber troca de carro na vaga | RF07 |
 | `software/painel/` | cores das vagas, contador de vagas livres e alertas | RF05, RF06 |
@@ -126,6 +126,10 @@ python -m software.metricas.validacao permanencia data\eventos_<data>.csv data\p
 
 Mostra quantas permanências o sistema encontrou, perdeu ou criou a mais e o erro médio da duração (meta: até 2 minutos). Duas permanências fundidas aparecem como uma encontrada, com erro grande, e uma perdida.
 
+**Escolher o ponto de referência.** O `software.metricas.cnrpark` agora compara base, 75% e centro da caixa. Atenção: as vagas do CNRPark são quadrados sobre o corpo do carro, o que favorece o centro; nos vídeos da Zona Azul, com polígonos no chão, o melhor ponto deve ser medido com o `validacao` (acerto, precisão e revocação) trocando `altura_ponto_referencia` e rodando a mesma sessão.
+
+**Desempenho na demonstração:** `--sem-janela` dá o maior FPS; com o painel aberto, reduza `largura_exibicao` ou `tamanho_entrada` se ficar abaixo de 5 FPS.
+
 **Testes automatizados:** `python -m pytest`
 
 ## Parâmetros (`config/parametros.json`)
@@ -134,6 +138,7 @@ Mostra quantas permanências o sistema encontrou, perdeu ou criou a mais e o err
 | --- | --- | --- |
 | `modelo` | `yolov8n.pt` | troque por `yolov8s.pt` se a acurácia do n for insuficiente |
 | `tamanho_entrada` | 1280 | resolução em que o YOLO analisa o quadro; 640 é mais rápido, mas perdeu veículos distantes nos testes |
+| `altura_ponto_referencia` | 1,0 | ponto da caixa que decide a vaga, como fração da altura a partir do topo: 1,0 é a base (onde o carro toca o chão), 0,5 é o centro. Com câmera muito oblíqua, 0,75 ou 0,5 pode detectar mais carros; meça nos seus vídeos antes de mudar |
 | `confianca_minima` | 0,20 | detecções abaixo disso são descartadas; 0,20 deu 91,8% de acerto no CNRPark-EXT contra 89,1% com 0,35 |
 | `classes_veiculo` | carro, moto, ônibus, caminhão | classes do COCO consideradas veículo (caminhonetes às vezes saem como caminhão) |
 | `taxa_processamento_fps` | 5 | quadros analisados por segundo de vídeo (0 = todos) |

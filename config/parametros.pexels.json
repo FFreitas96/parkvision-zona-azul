@@ -2,6 +2,7 @@
   "modelo": "yolov8s.pt",
   "tamanho_entrada": 1920,
   "confianca_minima": 0.2,
+  "altura_ponto_referencia": 1.0,
   "classes_veiculo": {
     "2": "carro",
     "3": "moto",

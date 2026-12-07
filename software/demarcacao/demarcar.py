@@ -26,7 +26,7 @@ import cv2
 import numpy as np
 
 from software.demarcacao.vagas import TIPOS_VAGA, Vaga, carregar_vagas, dividir_fileira, salvar_vagas
-from software.deteccao.detector import Detector
+from software.deteccao.detector import ALTURA_BASE, Detector
 from software.deteccao.fonte import DICA_LEITURA
 from software.painel.painel import CORES
 from software.painel.texto import escrever
@@ -73,7 +73,8 @@ def main():
     print("Detectando veículos no quadro...")
     p = json.loads(args.parametros.read_text(encoding="utf-8"))
     detector = Detector(p["modelo"], p["confianca_minima"], p["classes_veiculo"], p["tamanho_entrada"])
-    referencias = [(int(x), int(y)) for x, y in (d.ponto_referencia for d in detector.detectar(quadro))]
+    referencias = [(int(x), int(y)) for x, y in (d.ponto_referencia(p.get("altura_ponto_referencia", ALTURA_BASE))
+                                                for d in detector.detectar(quadro))]
     altura, largura = quadro.shape[:2]
     escala = min(1.0, LARGURA_MAX / largura)
     vagas = carregar_vagas(args.saida, largura, altura) if args.saida.exists() else []
