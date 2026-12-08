@@ -67,7 +67,7 @@ Com o vídeo `VIRAT_S_050301_01_000083_000320.mp4` do [VIRAT Video Dataset](http
 python -m software.executar --fonte videos\VIRAT_S_050301_01_000083_000320.mp4 --vagas config\vagas.virat_0503.json
 ```
 
-As vagas começam verdes e ficam vermelhas depois de cerca de 60 s, o tempo da janela de confirmação; o cronômetro conta desde o início do vídeo.
+As vagas começam verdes e ficam vermelhas depois de cerca de 45 s, o tempo da janela de confirmação; o cronômetro conta desde o início do vídeo.
 
 ## Como usar
 
@@ -142,15 +142,15 @@ Mostra quantas permanências o sistema encontrou, perdeu ou criou a mais e o err
 | `confianca_minima` | 0,20 | detecções abaixo disso são descartadas; 0,20 deu 91,8% de acerto no CNRPark-EXT contra 89,1% com 0,35 |
 | `classes_veiculo` | carro, moto, ônibus, caminhão | classes do COCO consideradas veículo (caminhonetes às vezes saem como caminhão) |
 | `taxa_processamento_fps` | 5 | quadros analisados por segundo de vídeo (0 = todos) |
-| `segundos_para_ocupar` | 60 | janela de tempo observada antes de a vaga ficar ocupada |
+| `segundos_para_ocupar` | 45 | janela de tempo observada antes de a vaga ficar ocupada |
 | `presenca_minima` | 0,8 | fração mínima dos quadros da janela com veículo na vaga |
-| `segundos_para_liberar` | 30 | tempo vazia para a vaga ficar livre e o cronômetro zerar |
+| `segundos_para_liberar` | 45 | tempo vazia para a vaga ficar livre e o cronômetro zerar |
 | `semelhanca_mesmo_carro` | 0,6 | abaixo disso, o veículo que volta é outro carro e o cronômetro recomeça |
 | `segundos_verificar_troca` | 5 | ausência mínima para comparar o veículo, e duração da comparação |
 | `limite_permanencia_min` | 120 | limite da Zona Azul; reduza para 2 no teste do RF05 |
 | `largura_exibicao` | 1280 | largura máxima da janela do painel |
 
-A vaga fica ocupada quando há veículo em pelo menos `presenca_minima` dos quadros dos últimos `segundos_para_ocupar` segundos. A janela longa descarta carros parados no trânsito ou no semáforo, e a fração tolera as falhas curtas de detecção de um carro estacionado (ver `docs/registro-desenvolvimento.md`). Por isso o painel só fica vermelho cerca de 1 minuto depois da chegada, mas a permanência gravada conta desde a chegada. Os valores são pontos de partida e devem ser calibrados com o vídeo do trecho real.
+A vaga fica ocupada quando há veículo em pelo menos `presenca_minima` dos quadros dos últimos `segundos_para_ocupar` segundos. A janela longa descarta carros parados no trânsito ou no semáforo, e a fração tolera as falhas curtas de detecção de um carro estacionado (ver `docs/registro-desenvolvimento.md`). Por isso o painel só fica vermelho cerca de 45 s depois da chegada, mas a permanência gravada conta desde a chegada. Os valores são pontos de partida e devem ser calibrados com o vídeo do trecho real.
 
 Perfil alternativo `config/parametros.pexels.json` (`yolov8s.pt`, entrada 1920): para cenas amplas, com carros pequenos na imagem. Num estacionamento filmado por drone, subiu o acerto com o filtro de 61% para 94%, mas roda a cerca de 1,2 quadro por segundo em CPU, abaixo do RNF02. Use com `--parametros config/parametros.pexels.json`.
 
