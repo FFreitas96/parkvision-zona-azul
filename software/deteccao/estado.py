@@ -15,6 +15,9 @@ depois de `segundos_verificar_troca` vazia, a aparência é comparada pelos mesm
 `segundos_verificar_troca`. Se for outro carro, a permanência anterior é
 encerrada no instante em que a vaga esvaziou e a nova começa na volta.
 
+Detecção isolada: numa vaga ocupada, um único quadro com veículo não interrompe
+a contagem de vaga vazia; são precisos dois quadros seguidos.
+
 Queda de sinal: um intervalo sem quadros conta como ausência para a comparação
 de aparência, e a janela de ocupação recomeça do zero.
 """
@@ -60,6 +63,7 @@ class EstadoVaga:
         self.inicio_ocupacao: float | None = None
         self._janela: deque[tuple[float, bool]] = deque()
         self._vazia_desde: float | None = None
+        self._havia_veiculo = False  # no quadro anterior
 
     def permanencia(self, t: float) -> float:
         return 0.0 if self.inicio_ocupacao is None else t - self.inicio_ocupacao
@@ -67,6 +71,7 @@ class EstadoVaga:
     def atualizar(self, tem_veiculo: bool, t: float, aparencia: np.ndarray | None = None) -> Evento | None:
         ausente_ha = t - self._visto_em  # conta também o tempo sem nenhum quadro
         visto_em = self._visto_em
+        havia_veiculo, self._havia_veiculo = self._havia_veiculo, tem_veiculo
         if tem_veiculo:
             self._visto_em = t
 
@@ -95,7 +100,8 @@ class EstadoVaga:
                 return Evento(fim, self.vaga, LIVRE, permanencia)
             return None
 
-        self._vazia_desde = None
+        if havia_veiculo:  # um quadro isolado costuma ser detecção falsa
+            self._vazia_desde = None
         if self._volta is not None:
             if t - self._volta[0][0] < self.segundos_verificar_troca:
                 return None  # ainda não se sabe se é o mesmo carro: nada de alerta de limite
