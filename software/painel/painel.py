@@ -57,8 +57,9 @@ def desenhar(quadro: np.ndarray, monitor: MonitorVagas, t: float, fps: float,
 
     excedidas = [e for e in monitor.estados if e.status == EXCEDIDA]
     if excedidas:
-        alertas = "Alertas: " + "; ".join(
-            f"vaga {e.vaga.id} ocupada há {formatar_duracao(e.permanencia(t))}" for e in excedidas)
+        # texto curto para caber na largura mesmo com várias vagas excedidas
+        alertas = "Acima do limite: " + " · ".join(
+            f"{e.vaga.id} {formatar_duracao(e.permanencia(t))}" for e in excedidas)
         cv2.rectangle(quadro, (0, altura - faixa), (largura, altura), CINZA, -1)
         textos.append((alertas, (int(10 * escala), altura - faixa + int(tam * 0.45)), tam, CORES[EXCEDIDA], None))
     escrever(quadro, textos)

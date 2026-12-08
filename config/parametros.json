@@ -2,6 +2,7 @@
   "modelo": "yolov8n.pt",
   "tamanho_entrada": 1280,
   "confianca_minima": 0.2,
+  "altura_ponto_referencia": 1.0,
   "classes_veiculo": {
     "2": "carro",
     "3": "moto",
@@ -9,9 +10,9 @@
     "7": "caminhao"
   },
   "taxa_processamento_fps": 5,
-  "segundos_para_ocupar": 60,
+  "segundos_para_ocupar": 45,
   "presenca_minima": 0.8,
-  "segundos_para_liberar": 30,
+  "segundos_para_liberar": 45,
   "semelhanca_mesmo_carro": 0.6,
   "segundos_verificar_troca": 5,
   "limite_permanencia_min": 120,

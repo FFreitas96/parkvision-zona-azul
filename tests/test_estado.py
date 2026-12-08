@@ -74,6 +74,14 @@ def test_rf07_falha_breve_de_deteccao_nao_zera_o_cronometro():
     assert estado.status == OCUPADA
 
 
+def test_rf07_deteccao_isolada_nao_adia_a_liberacao():
+    # o carro sai e, no meio da contagem, uma detecção falsa aparece em um único quadro
+    estado = estado_padrao()
+    eventos, _ = simular(estado, [(True, 100 * FPS), (False, 20 * FPS), (True, 1), (False, 15 * FPS)])
+    assert [e.status for e in eventos] == [OCUPADA, LIVRE]
+    assert abs(eventos[1].t - 100) < 1e-6
+
+
 def test_rf05_excedida_apos_limite():
     estado = estado_padrao(limite_s=120)  # limite reduzido para 2 minutos, como no plano de testes
     eventos, _ = simular(estado, [(True, 125 * FPS), (False, 31 * FPS)])
