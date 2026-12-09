@@ -172,8 +172,9 @@ Limitação: um veículo que já estava parado quando a sessão começou tem a p
 
 | Etapa | Situação |
 | --- | --- |
-| Software V1 (RF01 a RF09) | implementado, com testes automatizados para RF01 e RF04 a RF09 |
+| Software V2 (RF01 a RF09) | implementado, com 44 testes automatizados (`python -m pytest`): alerta de limite de permanência, detecção de troca de carro, ponto de referência configurável, tempos de 45 s para ocupar e liberar e detecção isolada ignorada na contagem de vaga vazia |
+| Demonstração | cena de câmera pública de rua (Collingwood) com 10 vagas (`config/vagas.collingwood.json`) e limite de 10 min só para mostrar o amarelo (`config/parametros.collingwood.json`); 20 min de vídeo com 7 chegadas e 7 saídas registradas |
 | Testes com dados públicos | Mixkit, VIRAT (cenas 0500 e 0503), CNRPark-EXT (71,0% de acerto por vaga com o ponto na base da caixa, regra do sistema, e 91,8% com o centro, confiança 0,20) e Pexels 14286402 (calibração com carros entrando e saindo); resultados em `docs/registro-desenvolvimento.md` |
-| Validação | ferramenta pronta; falta coletar as sessões A a D e fazer a contagem manual |
-| Desempenho (RNF02) | YOLOv8n com entrada 1280 em CPU, vídeo 1080p: 7 FPS sem janela e 5,1 a 6,0 FPS com o painel aberto no notebook de desenvolvimento; medir no notebook da equipe |
-| Pendências | desfoque de placas e rostos nos vídeos da apresentação (RNF06), testes com o vídeo real do trecho |
+| Validação | ferramenta pronta (`software.metricas.validacao`); o acerto em vídeo de rua ainda não foi medido contra contagem manual independente, e nenhuma permanência real acima de 2 horas foi observada |
+| Desempenho (RNF02) | YOLOv8n com entrada 1280 em CPU, sem placa de vídeo: de 2,4 a 7,0 FPS conforme a cena e a máquina; na cena de Collingwood fica abaixo da meta de 5 FPS |
+| Pendências | testar com um trecho real da Zona Azul de Campina Grande, avaliar motos estacionadas, validar a operação ao vivo (webcam e celular) e desfocar placas e rostos nos vídeos exibidos |
