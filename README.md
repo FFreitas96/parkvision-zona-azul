@@ -14,7 +14,7 @@ O ParkVision ZA transforma uma câmera comum, apontada para um trecho de rua com
 
 ## Problema
 
-Falta visibilidade da ocupação da Zona Azul em tempo real: o motorista só descobre que a vaga está ocupada ao chegar, e o gestor não tem dados objetivos de ocupação, rotatividade e permanência acima do limite. Detalhes, dados de Campina Grande e requisitos em [`docs/requisitos/`](docs/requisitos/).
+Falta visibilidade da ocupação da Zona Azul em tempo real: o motorista só descobre que a vaga está ocupada ao chegar, e o gestor não tem dados objetivos de ocupação, rotatividade e permanência acima do limite. Detalhes, dados de Campina Grande e requisitos no [documento final em PDF](docs/ParkVision%20Zona%20Azul%20CG%20-%20Documentacao%20do%20Projeto%20-%20final.pdf).
 
 ## Arquitetura
 
@@ -173,7 +173,7 @@ Limitação: um veículo que já estava parado quando a sessão começou tem a p
 | Etapa | Situação |
 | --- | --- |
 | Software V1 (RF01 a RF09) | implementado, com testes automatizados para RF01 e RF04 a RF09 |
-| Testes com dados públicos | Mixkit, VIRAT (cenas 0500 e 0503), CNRPark-EXT (91,8% de acerto por vaga com confiança 0,20) e Pexels 14286402 (calibração com carros entrando e saindo); resultados em `docs/registro-desenvolvimento.md` |
+| Testes com dados públicos | Mixkit, VIRAT (cenas 0500 e 0503), CNRPark-EXT (71,0% de acerto por vaga com o ponto na base da caixa, regra do sistema, e 91,8% com o centro, confiança 0,20) e Pexels 14286402 (calibração com carros entrando e saindo); resultados em `docs/registro-desenvolvimento.md` |
 | Validação | ferramenta pronta; falta coletar as sessões A a D e fazer a contagem manual |
 | Desempenho (RNF02) | YOLOv8n com entrada 1280 em CPU, vídeo 1080p: 7 FPS sem janela e 5,1 a 6,0 FPS com o painel aberto no notebook de desenvolvimento; medir no notebook da equipe |
 | Pendências | desfoque de placas e rostos nos vídeos da apresentação (RNF06), testes com o vídeo real do trecho |
