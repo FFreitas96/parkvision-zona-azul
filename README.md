@@ -4,7 +4,7 @@ Monitoramento de vagas do estacionamento rotativo do Centro de Campina Grande-PB
 
 | | |
 | --- | --- |
-| Integrantes | [preencher] |
+| Integrantes | Ana Beatriz Belo de Assis Menezes, Felipe de Freitas Sales dos Santos e Irene Isley Silva de Vasconcelos |
 | Curso | Bacharelado em Engenharia de Computação, IFPB, campus Campina Grande |
 | Disciplina | Técnicas de Prototipagem |
 
